@@ -135,6 +135,8 @@ class Repository(Base):
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     signoz_service_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # Importação de zip de artefatos (spec 024): regras, ignorados, branch, mensagem.
+    artifact_import: Mapped[dict | None] = mapped_column(JSONBType, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

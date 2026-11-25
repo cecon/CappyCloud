@@ -2,6 +2,7 @@ import { Badge, Group, Table, Text } from '@/components/ui/legacy'
 import {
   IconBrain,
   IconFileSpreadsheet,
+  IconFileZip,
   IconPencil,
   IconRefresh,
   IconTrash,
@@ -24,6 +25,7 @@ type Props = {
   onEdit: (ws: AdminWorkspace) => void
   onKnowledge: (ws: AdminWorkspace) => void
   onTeams: (ws: AdminWorkspace) => void
+  onArtifacts: (ws: AdminWorkspace) => void
   runAction: (id: string, action: (token: string) => Promise<unknown>) => void
   /** Admin de workspace: sem sincronizar nem remover. */
   limited?: boolean
@@ -38,6 +40,7 @@ export function WorkspacesTable({
   onEdit,
   onKnowledge,
   onTeams,
+  onArtifacts,
   runAction,
   limited = false,
   canEdit = () => true,
@@ -52,7 +55,7 @@ export function WorkspacesTable({
           <Table.Th>Repositórios</Table.Th>
           <Table.Th style={{ width: 120 }}>Sincronização</Table.Th>
           <Table.Th>Conhecimento</Table.Th>
-          <ActionsHeader width={204} />
+          <ActionsHeader width={236} />
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -118,6 +121,9 @@ export function WorkspacesTable({
               </RowActionIcon>
               <RowActionIcon label="Times do relatório" color="teal" onClick={() => onTeams(ws)}>
                 <IconUsersGroup size={16} />
+              </RowActionIcon>
+              <RowActionIcon label="Importar zip de artefatos" color="orange" onClick={() => onArtifacts(ws)}>
+                <IconFileZip size={16} />
               </RowActionIcon>
               <RowActionIcon
                 label="Exportar chamados (CSV)"

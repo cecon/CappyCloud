@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     attachments_dir: str = "/var/cappycloud/attachments"
     attachments_max_bytes: int = 8 * 1024 * 1024  # 8 MB por anexo
     conversation_artifacts_max_bytes: int = 50 * 1024 * 1024  # 50 MB por arquivo textual
+    # Zip de artefatos para repositório espelho (spec 024); env: ARTIFACT_IMPORT_MAX_MB.
+    artifact_import_max_mb: int = 200
 
     # Vision describer (Caminho C - V1): pré-processa imagens via modelo
     # multimodal e injeta descrição textual no prompt. Permite que modelos

@@ -13,7 +13,8 @@
 // Endpoints:
 //   POST   /sessions               → cria session_root + worktrees
 //   DELETE /sessions/:id           → session_cleanup.js (409 se houver trabalho não enviado)
-//   POST   /git/*                  → git_handlers.js (ls-remote, branch-r, ls-files, file)
+//   *      /repos/:slug/artifact-imports/* → artifact_import_handler.js (zip → commit)
+//   POST   /git/*                → git_handlers.js (ls-remote, branch-r, ls-files, file)
 //   POST   /git-auth               → git_auth_handler.js (credenciais git)
 //   *      /user-workspaces/*      → user_workspace_handler.js (baselines em /repos/users)
 //   GET    /skills/search, /document-graph/search → internal_search_handler.js
@@ -40,6 +41,7 @@ const globalsHandler = require('./globals_handler')
 const mcpHandler = require('./mcp_handler')
 const confluenceHandler = require('./confluence_handler')
 const repoHandlers = require('./repo_handlers')
+const artifactImportHandler = require('./artifact_import_handler')
 const runtimeHandler = require('./runtime_handler')
 const internalSearchHandler = require('./internal_search_handler')
 const { assertSafeSessionRoot, cleanupSession } = require('./session_cleanup')
@@ -272,6 +274,9 @@ const server = http.createServer(async (req, res) => {
       console.log(`[session_server] removed session ${session_id}`)
       return json(res, 200, { deleted: true, session_id })
     }
+
+    // /repos/:slug/artifact-imports/* — zip de artefatos → commit no espelho (spec 024)
+    if (await artifactImportHandler.tryHandle(req, res, { json, readBody, injectToken })) return
 
     // /repos/clone (POST) e /repos/:slug (DELETE)
     if (await repoHandlers.tryHandle(req, res, { json, readBody, injectToken })) {

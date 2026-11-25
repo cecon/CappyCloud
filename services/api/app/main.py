@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 
 from app.adapters.primary.http import admin_ai_catalog as admin_ai_catalog_router
 from app.adapters.primary.http import admin_api_tokens as admin_api_tokens_router
+from app.adapters.primary.http import admin_artifact_imports as admin_artifact_imports_router
 from app.adapters.primary.http import admin_conversation_timeline as admin_conv_timeline_router
 from app.adapters.primary.http import admin_conversations as admin_conversations_router
 from app.adapters.primary.http import admin_dashboard as admin_dashboard_router
@@ -221,6 +222,7 @@ app.include_router(admin_workspaces_router.router, prefix="/api")
 app.include_router(admin_workspace_access_router.router, prefix="/api")
 app.include_router(admin_workspace_teams_router.router, prefix="/api")
 app.include_router(admin_ws_knowledge_router.router, prefix="/api")
+app.include_router(admin_artifact_imports_router.router, prefix="/api")
 app.include_router(admin_ai_catalog_router.router, prefix="/api")
 app.include_router(attachments_router.router)
 app.include_router(conv_router.router, prefix="/api")

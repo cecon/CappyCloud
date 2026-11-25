@@ -237,3 +237,22 @@ def provider_allows_workspace(
     if workspace_id is None:
         return False
     return str(workspace_id) in {str(w) for w in workspace_ids}
+_DRIVE_RE = re.compile(r"^[A-Za-z]:")
+
+
+def validate_import_path(value: str) -> str:
+    """Pasta de uma regra de importação de artefatos: relativa, sem ``..`` nem ``.git``.
+
+    Normaliza ``a\b/`` para ``a/b``. Levanta ``ValueError`` com a razão.
+    """
+    raw = str(value or "").strip().replace("\\", "/")
+    if not raw:
+        raise ValueError("a pasta não pode ser vazia")
+    if raw.startswith("/") or _DRIVE_RE.match(raw):
+        raise ValueError(f"use caminho relativo: {value}")
+    parts = [part for part in raw.split("/") if part not in ("", ".")]
+    if not parts or any(part == ".." for part in parts) or "\0" in raw:
+        raise ValueError(f"caminho inválido: {value}")
+    if parts[0].lower() == ".git":
+        raise ValueError("a pasta .git não pode ser destino")
+    return "/".join(parts)
