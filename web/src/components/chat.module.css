@@ -762,6 +762,35 @@
   color: rgba(172, 170, 174, 0.4);
 }
 
+.promptExpandBtn {
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cc-on-surface-variant, currentColor);
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+/* Caixa expandida: some o cabeçalho e as sugestões para o prompt usar a tela. */
+.emptyState:has(.promptExpandBtn[aria-pressed='true']) .welcomePanel,
+.emptyState:has(.promptExpandBtn[aria-pressed='true']) .quickActions {
+  display: none;
+}
+
+.promptExpandBtn:hover,
+.promptExpandBtn:focus-visible {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.14);
+}
+
 .commandToolbar {
   display: flex;
   align-items: center;
