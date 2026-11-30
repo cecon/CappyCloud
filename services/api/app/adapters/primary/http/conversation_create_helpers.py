@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import HTTPException, status
+from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.adapters.primary.http.conversation_sandbox_guard import ensure_sandbox_ready_for_chat
+from app.adapters.primary.http.conversation_zendesk_tag import schedule_ticket_tag
 from app.adapters.secondary.persistence.sqlalchemy_ai_model_access_policy import (
     SQLAlchemyAiModelAccessPolicy,
 )
@@ -21,6 +22,7 @@ from app.infrastructure.orm_models_workspaces import (
     Workspace,
     WorkspaceRepository,
 )
+from app.ports.ticket_tags import TicketTagger
 from app.schemas import ConversationCreate, ConversationOut
 
 
@@ -48,8 +50,13 @@ async def create_workspace_conversation(
     current: User,
     uc: CreateConversation,
     body: ConversationCreate,
+    background: BackgroundTasks | None = None,
+    tagger: TicketTagger | None = None,
 ) -> Conversation:
-    """Conversa num workspace: abre todos os repositórios dele, na sandbox dele."""
+    """Conversa num workspace: abre todos os repositórios dele, na sandbox dele.
+
+    Com o número do chamado e o Zendesk configurado, agenda a tag no chamado.
+    """
     ws = (
         await session.execute(
             select(Workspace)
@@ -103,7 +110,7 @@ async def create_workspace_conversation(
         }
         for link in ws.repositories
     ]
-    return await uc.execute(
+    conv = await uc.execute(
         current.id,
         title=body.title,
         sandbox_id=ws.sandbox_id,
@@ -113,6 +120,8 @@ async def create_workspace_conversation(
         workspace_slug=ws.slug,
         ticket_number=ticket_number,
     )
+    schedule_ticket_tag(background, tagger, ws, ticket_number)
+    return conv
 
 
 def conversation_out(conv: Conversation) -> ConversationOut:

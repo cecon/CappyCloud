@@ -147,3 +147,77 @@ CLAUDE_CLI_MODEL_IDS = frozenset({"claude-cli/opus", "claude-cli/sonnet", "claud
 
 def is_claude_cli_model(model_id: str | None) -> bool:
     return (model_id or "") in CLAUDE_CLI_MODEL_IDS
+
+
+# Zendesk pelo gateway WSO2 (APIM): host, base path, consumer key e tag.
+ZENDESK_HOST_MAX_LEN = 512
+ZENDESK_BASE_PATH_MAX_LEN = 256
+ZENDESK_CONSUMER_KEY_MAX_LEN = 256
+ZENDESK_TAG_MAX_LEN = 80
+DEFAULT_ZENDESK_BASE_PATH = "zendesk-totvs-gestao/v1.0"
+_ZENDESK_HOST_RE = re.compile(r"^https://([A-Za-z0-9.-]+)(:\d{1,5})?(/[A-Za-z0-9._~/-]*)?$")
+# O secret do APIM só pode ir para os gateways da TOTVS (produção e homologação):
+# admin de workspace edita o host, e um host livre mandaria a credencial para fora.
+ZENDESK_ALLOWED_HOSTS = frozenset({"apimprod.totvs.com.br", "apimqa.totvs.com.br"})
+_ZENDESK_BASE_PATH_RE = re.compile(r"^[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*$")
+_ZENDESK_TAG_RE = re.compile(r"^[a-z0-9_/-]+$")
+_ZENDESK_CONSUMER_KEY_RE = re.compile(r"^\S+$")
+
+
+def _blank_to_none(raw: object | None) -> str | None:
+    value = "" if raw is None else str(raw).strip()
+    return value or None
+
+
+def normalize_zendesk_apim_host(raw: object | None) -> str | None:
+    """Host ``https://`` do APIM (com o prefixo da API), sem ``/`` no fim."""
+    value = _blank_to_none(raw)
+    if value is None:
+        return None
+    match = _ZENDESK_HOST_RE.match(value)
+    if len(value) > ZENDESK_HOST_MAX_LEN or not match:
+        raise ValueError("Host do APIM inválido: use https://host/caminho, sem espaços.")
+    if match.group(1).lower() not in ZENDESK_ALLOWED_HOSTS:
+        allowed = ", ".join(sorted(ZENDESK_ALLOWED_HOSTS))
+        raise ValueError(f"Host do APIM não permitido: use um destes: {allowed}.")
+    return value.rstrip("/")
+
+
+def normalize_zendesk_base_path(raw: object | None) -> str | None:
+    """Base path da API no gateway, sem ``/`` nas pontas; vazio = padrão."""
+    value = _blank_to_none(raw)
+    if value is None:
+        return None
+    value = value.strip("/")
+    if len(value) > ZENDESK_BASE_PATH_MAX_LEN or not _ZENDESK_BASE_PATH_RE.match(value):
+        raise ValueError("Base path inválido: use algo como zendesk-totvs-gestao/v1.0.")
+    return value
+
+
+def normalize_zendesk_consumer_key(raw: object | None) -> str | None:
+    value = _blank_to_none(raw)
+    if value is None:
+        return None
+    if len(value) > ZENDESK_CONSUMER_KEY_MAX_LEN or not _ZENDESK_CONSUMER_KEY_RE.match(value):
+        raise ValueError("Consumer key inválida: sem espaços, até 256 caracteres.")
+    return value
+
+
+def normalize_zendesk_tag(raw: object | None) -> str | None:
+    """Tag do Zendesk: minúsculas, dígitos, ``_``, ``-`` e ``/``; sem espaços."""
+    value = _blank_to_none(raw)
+    if value is None:
+        return None
+    value = value.lower()
+    if len(value) > ZENDESK_TAG_MAX_LEN or not _ZENDESK_TAG_RE.match(value):
+        raise ValueError("Tag inválida: use letras minúsculas, números, _, - ou /, sem espaços.")
+    return value
+
+
+def zendesk_ticket_id(ticket_number: str | None) -> int | None:
+    """Id do chamado no Zendesk (inteiro positivo) ou ``None`` se não for numérico."""
+    value = (ticket_number or "").strip()
+    if not value.isascii() or not value.isdigit():
+        return None
+    number = int(value)
+    return number if number > 0 else None

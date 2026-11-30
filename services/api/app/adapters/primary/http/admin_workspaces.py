@@ -1,8 +1,9 @@
 """Admin de workspaces.
 
 Super admin cria, edita, sincroniza e exclui. Admin de workspace vê só os que
-administra e, neles, muda apenas CLAUDE.md, chamado obrigatório e modo de
-planejamento. ADMIN global comum só lê a lista (para liberar acessos).
+administra e, neles, muda apenas CLAUDE.md, prompt modelo, chamado
+obrigatório, modo de planejamento e a integração com o Zendesk. ADMIN global
+comum só lê a lista (para liberar acessos).
 
 Um workspace agrupa repositórios do catálogo numa sandbox. Cada alteração
 enfileira ``sync_workspace`` no ``sandbox_sync_queue``; o watchdog materializa
@@ -19,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.adapters.primary.http.admin_workspaces_zendesk import apply_zendesk_fields, zendesk_out
 from app.adapters.primary.http.deps import get_db_session
 from app.adapters.primary.http.deps_auth import (
     get_admin_scope,
@@ -28,6 +30,7 @@ from app.adapters.primary.http.deps_auth import (
 from app.application.use_cases.admin_scope import AdminScope
 from app.infrastructure.orm_models import Repository, Sandbox, SandboxSyncQueue
 from app.infrastructure.orm_models_workspaces import Workspace, WorkspaceRepository
+from app.schemas_workspace_zendesk import ZENDESK_FIELDS
 from app.schemas_workspaces import (
     WorkspaceCreate,
     WorkspaceOut,
@@ -41,7 +44,13 @@ router = APIRouter(prefix="/admin/workspaces", tags=["admin"])
 Session = Annotated[AsyncSession, Depends(get_db_session)]
 SuperAdmin = [Depends(require_super_admin)]
 # Campos que o admin de workspace pode mudar; o resto é do super admin.
-WORKSPACE_ADMIN_FIELDS = {"claude_md", "plan_mode_enabled", "require_ticket", "prompt_template"}
+WORKSPACE_ADMIN_FIELDS = {
+    "claude_md",
+    "plan_mode_enabled",
+    "require_ticket",
+    "prompt_template",
+    *ZENDESK_FIELDS,
+}
 
 
 Manager = Annotated[AdminScope, Depends(get_workspace_manager_scope)]
@@ -69,6 +78,7 @@ def _serialize(ws: Workspace) -> WorkspaceOut:
         sync_error=ws.sync_error,
         last_sync_at=ws.last_sync_at,
         created_at=ws.created_at,
+        **zendesk_out(ws),
         repositories=[
             WorkspaceRepositoryOut(
                 repository_id=link.repository_id,
@@ -207,6 +217,7 @@ async def create_workspace(body: WorkspaceCreate, session: Session) -> Workspace
         prompt_template=body.prompt_template,
         repositories=[],
     )
+    apply_zendesk_fields(ws, body)
     session.add(ws)
     await _set_repositories(session, ws, body.repositories)
     await _enqueue_sync(session, ws)
@@ -224,7 +235,7 @@ async def update_workspace(
         raise HTTPException(
             status_code=403,
             detail="Admin de workspace só altera CLAUDE.md, prompt modelo, chamado "
-            "obrigatório e modo de planejamento.",
+            "obrigatório, modo de planejamento e Zendesk.",
         )
     ws = await _load(session, workspace_id)
     if body.name is not None:
@@ -239,6 +250,7 @@ async def update_workspace(
         ws.require_ticket = body.require_ticket
     if body.prompt_template is not None:
         ws.prompt_template = body.prompt_template
+    apply_zendesk_fields(ws, body)
     if body.repositories is not None:
         await _set_repositories(session, ws, body.repositories)
     await _enqueue_sync(session, ws)

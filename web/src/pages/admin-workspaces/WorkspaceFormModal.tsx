@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/legacy'
 import type { AdminWorkspace, Repository, Sandbox } from '../../api'
 import type { FormState, RepoChoice } from './formState'
+import { ZendeskSection } from './ZendeskSection'
 
 type Props = {
   /** Admin de workspace: só CLAUDE.md, chamado obrigatório e modo de planejamento. */
@@ -178,6 +179,11 @@ export function WorkspaceFormModal({
           autosize
           maxRows={12}
           maxLength={8000}
+        />
+        <ZendeskSection
+          editing={editing}
+          value={form.zendesk}
+          onChange={(zendesk) => setForm((prev) => ({ ...prev, zendesk }))}
         />
         <Textarea
           label="CLAUDE.md do workspace"

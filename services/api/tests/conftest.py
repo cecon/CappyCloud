@@ -28,6 +28,7 @@ from app.ports.repositories import (
     UserRepository,
 )
 from app.ports.services import PasswordService, TokenService
+from app.ports.ticket_tags import TicketTagger, ZendeskConfig
 
 from .fakes_access import (  # noqa: F401
     InMemoryUserAiModelAccessRepository,
@@ -228,6 +229,25 @@ class FakePasswordService(PasswordService):
 
     def verify(self, plain: str, hashed: str) -> bool:
         return hashed == f"hashed:{plain}"
+
+
+class FakeTicketTagger(TicketTagger):
+    """Chamados em memória: ``tags[id]``; ``error`` faz toda chamada falhar."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.tags: dict[int, list[str]] = {}
+        self.calls: list[tuple[int, str]] = []
+        self.error = error
+
+    async def add_tag(self, config: ZendeskConfig, ticket_id: int, tag: str) -> bool:
+        self.calls.append((ticket_id, tag))
+        if self.error is not None:
+            raise self.error
+        current = self.tags.setdefault(ticket_id, [])
+        if tag in current:
+            return False
+        current.append(tag)
+        return True
 
 
 class FakeTokenService(TokenService):

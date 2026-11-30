@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +33,7 @@ from app.adapters.secondary.persistence.sqlalchemy_user_access_repo import (
     SQLAlchemyUserRepositoryAccessRepository,
     SQLAlchemyUserSandboxAccessRepository,
 )
+from app.adapters.secondary.zendesk_client import get_ticket_tagger
 from app.application.use_cases.conversations import (
     CreateConversation,
     ListConversations,
@@ -42,6 +43,7 @@ from app.application.use_cases.conversations import (
 from app.domain.entities import User, UserRole
 from app.infrastructure.orm_models import Repository
 from app.ports.repositories import ConversationRepository
+from app.ports.ticket_tags import TicketTagger
 from app.schemas import (
     ConversationCreate,
     ConversationOut,
@@ -89,11 +91,14 @@ async def create_conversation(
     current: Annotated[User, Depends(get_authenticated_user)],
     uc: Annotated[CreateConversation, Depends(get_create_conv_uc)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    background: BackgroundTasks,
+    tagger: Annotated[TicketTagger, Depends(get_ticket_tagger)],
     body: ConversationCreate | None = None,
 ) -> ConversationOut:
     b = body or ConversationCreate()
     if b.workspace_id:
-        return conversation_out(await create_workspace_conversation(session, current, uc, b))
+        conv = await create_workspace_conversation(session, current, uc, b, background, tagger)
+        return conversation_out(conv)
 
     repo_rows: list[Repository] = []
     if b.repos:
