@@ -15,6 +15,7 @@ import styles from '../../components/chat.module.css'
 import { ExecutionProfileControl, PermissionModeControl } from './AgentControls'
 import { isSendableTrayItem } from './attachments'
 import { ATTACHMENT_ACCEPT } from './constants'
+import { PromptTextarea } from './PromptTextarea'
 import { buildProjectQuickActions } from './quickActions'
 import { QuickActionCard } from './QuickActionCard'
 import { WorkspacePicker } from './WorkspacePicker'
@@ -214,20 +215,18 @@ export function EmptyState({
             )}
             <div className={styles.commandInputRow}>
               <span className={`${styles.icon} ${styles.boltIcon}`}>bolt</span>
-              <textarea
-                ref={inputRef}
-                className={styles.commandTextarea}
+              <PromptTextarea
+                inputRef={inputRef}
+                value={input}
                 placeholder={
                   chosenWorkspace?.ready
                     ? 'Pergunte algo ao agente... (Enter para enviar)'
                     : 'Pergunte algo ao agente...'
                 }
-                rows={2}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
+                disabled={streaming}
+                onChange={setInput}
                 onPaste={onPasteFiles}
                 onKeyDown={handleKey}
-                disabled={streaming}
               />
             </div>
 
