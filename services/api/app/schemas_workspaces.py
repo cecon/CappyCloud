@@ -7,6 +7,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas_workspace_zendesk import ZendeskFieldsIn, ZendeskFieldsOut
+
 SLUG_PATTERN = r"^[a-z0-9][a-z0-9-]{1,62}$"
 ALIAS_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
 
@@ -25,7 +27,7 @@ class WorkspaceRepositoryIn(BaseModel):
     read_only: bool = False
 
 
-class WorkspaceCreate(BaseModel):
+class WorkspaceCreate(ZendeskFieldsIn):
     slug: str = Field(pattern=SLUG_PATTERN)
     name: str = Field(min_length=1, max_length=256)
     sandbox_id: uuid.UUID
@@ -36,7 +38,7 @@ class WorkspaceCreate(BaseModel):
     repositories: list[WorkspaceRepositoryIn] = Field(default_factory=list)
 
 
-class WorkspaceUpdate(BaseModel):
+class WorkspaceUpdate(ZendeskFieldsIn):
     """``slug`` e ``sandbox_id`` são imutáveis: definem a pasta no sandbox."""
 
     name: str | None = Field(default=None, min_length=1, max_length=256)
@@ -59,7 +61,7 @@ class WorkspaceRepositoryOut(BaseModel):
     read_only: bool = False
 
 
-class WorkspaceOut(BaseModel):
+class WorkspaceOut(ZendeskFieldsOut):
     id: uuid.UUID
     slug: str
     name: str

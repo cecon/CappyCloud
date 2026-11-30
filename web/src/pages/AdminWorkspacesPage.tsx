@@ -15,7 +15,7 @@ import {
 import { WorkspaceKnowledgeModal } from '../components/WorkspaceKnowledgeModal'
 import { WorkspaceTeamsDialog } from '../components/WorkspaceTeamsDialog'
 import { useWorkspaceEditScope } from '../hooks/useWorkspaceEditScope'
-import { EMPTY_FORM, type FormState, formFromWorkspace, linksFromForm } from './admin-workspaces/formState'
+import { EMPTY_FORM, type FormState, formFromWorkspace, linksFromForm, zendeskPayload } from './admin-workspaces/formState'
 import { WorkspaceFormModal } from './admin-workspaces/WorkspaceFormModal'
 import { WorkspacesTable } from './admin-workspaces/WorkspacesTable'
 
@@ -102,6 +102,7 @@ export function AdminWorkspacesPage() {
           plan_mode_enabled: form.plan_mode_enabled,
           require_ticket: form.require_ticket,
           prompt_template: form.prompt_template,
+          ...zendeskPayload(form.zendesk),
         })
       } else if (editing) {
         await updateAdminWorkspace(token, editing.id, {
@@ -110,6 +111,7 @@ export function AdminWorkspacesPage() {
           plan_mode_enabled: form.plan_mode_enabled,
           require_ticket: form.require_ticket,
           prompt_template: form.prompt_template,
+          ...zendeskPayload(form.zendesk),
           repositories,
         })
       } else {
@@ -121,6 +123,7 @@ export function AdminWorkspacesPage() {
           plan_mode_enabled: form.plan_mode_enabled,
           require_ticket: form.require_ticket,
           prompt_template: form.prompt_template,
+          ...zendeskPayload(form.zendesk),
           repositories,
         })
       }

@@ -11,6 +11,17 @@ export interface WorkspaceRepositoryLink {
   read_only?: boolean
 }
 
+/** Zendesk pelo gateway WSO2 (APIM). Texto vazio apaga o campo. */
+export interface WorkspaceZendeskFields {
+  zendesk_apim_host?: string
+  zendesk_base_path?: string
+  zendesk_consumer_key?: string
+  /** Só escrita: vazio ou ausente mantém o atual. */
+  zendesk_consumer_secret?: string
+  zendesk_consumer_secret_clear?: boolean
+  zendesk_tag?: string
+}
+
 export interface AdminWorkspace {
   id: string
   slug: string
@@ -22,6 +33,13 @@ export interface AdminWorkspace {
   require_ticket: boolean
   /** Texto que já vem na caixa de mensagem da conversa nova. */
   prompt_template?: string
+  zendesk_apim_host?: string | null
+  zendesk_base_path?: string | null
+  zendesk_consumer_key?: string | null
+  zendesk_tag?: string | null
+  /** O secret nunca volta; só se está cadastrado. */
+  zendesk_secret_set?: boolean
+  zendesk_active?: boolean
   sync_status: 'pending' | 'synced' | 'error' | string
   sync_error: string | null
   last_sync_at: string | null
@@ -38,7 +56,7 @@ export interface AdminWorkspace {
   }>
 }
 
-export interface AdminWorkspaceCreate {
+export interface AdminWorkspaceCreate extends WorkspaceZendeskFields {
   slug: string
   name: string
   sandbox_id: string
@@ -49,7 +67,7 @@ export interface AdminWorkspaceCreate {
   repositories?: WorkspaceRepositoryLink[]
 }
 
-export interface AdminWorkspaceUpdate {
+export interface AdminWorkspaceUpdate extends WorkspaceZendeskFields {
   name?: string
   claude_md?: string
   active?: boolean

@@ -51,6 +51,13 @@ class Workspace(Base):
     prompt_template: Mapped[str] = mapped_column(
         Text, nullable=False, server_default="", default=""
     )
+    # Zendesk via gateway WSO2 (APIM): tag no chamado ao abrir a conversa.
+    # Ativa com host, consumer key, secret e tag; base path vazio = padrão.
+    zendesk_apim_host: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    zendesk_base_path: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    zendesk_consumer_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    zendesk_consumer_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    zendesk_tag: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # Temas do relatório de uso: modelo pronto e, se houver, regras próprias.
     report_theme_preset: Mapped[str | None] = mapped_column(String(64), nullable=True)
     report_themes: Mapped[list | None] = mapped_column(JSONBType, nullable=True)

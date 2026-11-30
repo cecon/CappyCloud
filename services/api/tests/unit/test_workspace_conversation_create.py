@@ -8,7 +8,10 @@ from types import SimpleNamespace
 import pytest
 from app.adapters.primary.http import conversation_create_helpers as helpers
 from app.domain.entities import UserRole
-from fastapi import HTTPException
+from app.infrastructure.encryption import get_encryptor
+from fastapi import BackgroundTasks, HTTPException
+
+from tests.conftest import FakeTicketTagger
 
 
 class _Scalar:
@@ -122,3 +125,36 @@ async def test_grava_o_chamado_sem_cerquilha_nem_espacos() -> None:
         _Session(ws, uuid.uuid4()), _user(), uc, _body(" #12345 ")
     )
     assert uc.kwargs["ticket_number"] == "12345"
+
+
+async def test_conversa_com_chamado_agenda_a_tag_do_zendesk() -> None:
+    ws = _workspace(
+        zendesk_apim_host="https://apimprod.totvs.com.br/api",
+        zendesk_base_path=None,
+        zendesk_consumer_key="ck",
+        zendesk_consumer_secret_encrypted=get_encryptor().encrypt("s"),
+        zendesk_tag="projeto_agente_ia_nfse",
+    )
+    background = BackgroundTasks()
+    tagger = FakeTicketTagger()
+    conv = await helpers.create_workspace_conversation(
+        _Session(ws, uuid.uuid4()), _user(), _UseCase(), _body("#4321"), background, tagger
+    )
+    assert conv == "conv"
+    assert [task.args[1] for task in background.tasks] == ["4321"]
+    await background()
+    assert tagger.calls == [(4321, "projeto_agente_ia_nfse")]
+
+
+async def test_conversa_sem_zendesk_nao_agenda_nada() -> None:
+    background = BackgroundTasks()
+    tagger = FakeTicketTagger()
+    await helpers.create_workspace_conversation(
+        _Session(_workspace(zendesk_tag=None), uuid.uuid4()),
+        _user(),
+        _UseCase(),
+        _body("4321"),
+        background,
+        tagger,
+    )
+    assert background.tasks == []
