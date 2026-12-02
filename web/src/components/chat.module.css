@@ -2999,6 +2999,24 @@
   max-width: min(82%, 46rem);
 }
 
+/* Pergunta com linha longa (XML, JSON, log): usa mais largura e rola na horizontal. */
+.messageUser:has(.userLongText) {
+  max-width: min(94%, 64rem);
+}
+
+.userLongText {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: inherit;
+}
+
 .thinkingStream {
   border-color: var(--border);
   border-radius: 12px;

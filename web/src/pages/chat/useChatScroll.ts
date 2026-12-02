@@ -106,6 +106,27 @@ export function useChatScroll({
     if (activeMarkerFrameRef.current !== null) cancelAnimationFrame(activeMarkerFrameRef.current)
   }, [])
 
+  // Ao enviar uma pergunta, volta para o fim mesmo se o usuário estava lendo mais acima.
+  // O envio já acrescenta a resposta vazia do agente, então a pergunta pode não ser a última.
+  const lastUserMessageId = useMemo(
+    () => [...messages].reverse().find((message) => message.role === 'user')?.id ?? null,
+    [messages],
+  )
+  useEffect(() => {
+    if (lastUserMessageId) shouldStickToBottomRef.current = true
+  }, [lastUserMessageId])
+
+  // Markdown, imagens e blocos montam depois do frame: segue a altura real do conteúdo.
+  useEffect(() => {
+    const content = scrollRef.current?.firstElementChild
+    if (!content || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (shouldStickToBottomRef.current) scrollToLatest()
+    })
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [conversationId, scrollToLatest])
+
   useEffect(() => {
     if (shouldStickToBottomRef.current) {
       requestAnimationFrame(() => scrollToLatest())
