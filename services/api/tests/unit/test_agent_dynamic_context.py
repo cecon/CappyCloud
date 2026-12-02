@@ -83,6 +83,9 @@ def test_agent_prompt_sections_do_not_embed_product_specific_rules() -> None:
 def test_session_tools_only_enable_confluence_for_configured_repos() -> None:
     without_docs = render_session_tools("http://sandbox:8080", [{"slug": "api"}])
     assert "não consulte `/confluence/*`" in without_docs.lower()
+    # Sem Confluence, a busca na web continua liberada (skills pedem o TDN).
+    assert "WebSearch" in without_docs
+    assert "use apenas skills" not in without_docs
     assert "/confluence/search?base_url=" not in without_docs
 
     with_docs = render_session_tools(

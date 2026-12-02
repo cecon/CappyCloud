@@ -258,7 +258,10 @@ def render_session_tools(
         parts.append(
             "\n### Documentação externa\n"
             "Nenhum repositório desta sessão tem URL de Confluence configurada. "
-            "Não consulte `/confluence/*` nesta execução; use apenas skills, código e "
-            "outras MCPs explicitamente configuradas."
+            "Não consulte `/confluence/*` nesta execução. Quando uma skill pedir, ou "
+            "quando a pergunta precisar de documentação externa (manual, leiaute, "
+            "TDN, legislação) que o código e as MCPs não trazem, busque na web "
+            "(WebSearch) e abra as páginas (WebFetch ou `webread <url>`). Não "
+            "responda só que falta Confluence sem ter tentado a web."
         )
     return "\n".join(parts)
