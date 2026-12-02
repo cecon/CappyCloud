@@ -4901,7 +4901,17 @@
   justify-content: flex-start;
   padding: clamp(3rem, 8vh, 5.5rem) 2rem 0.75rem;
   gap: 1.35rem;
-  overflow: hidden;
+  /* Telas baixas (notebook com zoom): rola em vez de cortar a caixa de texto. */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* A caixa de texto fica sempre visível no rodapé; o que sobra rola por cima. */
+.emptyState > .commandBarWrapper {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-shrink: 0;
 }
 
 .welcomePanel {
