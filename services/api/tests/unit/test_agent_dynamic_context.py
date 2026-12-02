@@ -86,6 +86,7 @@ def test_session_tools_only_enable_confluence_for_configured_repos() -> None:
     # Sem Confluence, a busca na web continua liberada (skills pedem o TDN).
     assert "WebSearch" in without_docs
     assert "use apenas skills" not in without_docs
+    assert "Regra obrigatória" in without_docs
     assert "/confluence/search?base_url=" not in without_docs
 
     with_docs = render_session_tools(
