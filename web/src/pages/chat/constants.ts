@@ -49,7 +49,7 @@ export const ATTACHMENT_ACCEPT = [
 export const MAX_IMAGE_ATTACHMENT_BYTES = 8 * 1024 * 1024
 export const MAX_ARTIFACT_ATTACHMENT_BYTES = 50 * 1024 * 1024
 export const IMAGE_ONLY_PROMPT =
-  'Analise a imagem anexada, descreva o erro visível e indique os próximos passos.'
+  'Veja o anexo.'
 
 export const STICKY_SCROLL_THRESHOLD_PX = 96
 export const CHAT_PREFS_KEY = 'cappycloud.chat.preferences.v1'
