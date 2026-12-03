@@ -5,7 +5,7 @@ import type { PayloadSizeBreakdown, PlanUsage } from '../../api'
 import { planUsageBadge } from '../../components/claudeCliModels'
 import styles from '../../components/chat.module.css'
 import { AgentBubble } from './AgentBubble'
-import { formatCostUsd, heavyUsageReason } from './formatting'
+import { formatCostUsd, hasLongLine, heavyUsageReason } from './formatting'
 import { markdownComponents } from './markdownComponents'
 import { PayloadDiagnosticSummary } from './PayloadDiagnosticSummary'
 
@@ -72,7 +72,9 @@ export function PaperMessage({
       >
         {isUser ? (authorLabel ?? 'Tu') : 'Agente'}
       </Text>
-      {isUser ? (
+      {isUser && hasLongLine(content) ? (
+        <pre className={styles.userLongText}>{content}</pre>
+      ) : isUser ? (
         <Text
           size="sm"
           style={{

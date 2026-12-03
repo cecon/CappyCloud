@@ -94,17 +94,12 @@ export const ScrollArea = React.forwardRef<
     viewportRef?: React.RefObject<HTMLDivElement | null>
     onScrollPositionChange?: () => void
   }
->(({ viewportRef, onScrollPositionChange, onScroll, ...props }, ref) => (
+>(({ viewportRef, onScrollPositionChange, ...props }, ref) => (
+  // O ref e o scroll vão para o Viewport, que é quem rola; a raiz nunca rola.
   <ShadScrollArea
-    ref={(node) => {
-      if (typeof ref === 'function') ref(node)
-      else if (ref) ref.current = node
-      if (viewportRef) viewportRef.current = node
-    }}
-    onScroll={(event) => {
-      onScroll?.(event)
-      onScrollPositionChange?.()
-    }}
+    ref={ref}
+    viewportRef={viewportRef}
+    onViewportScroll={() => onScrollPositionChange?.()}
     {...props}
   />
 ))

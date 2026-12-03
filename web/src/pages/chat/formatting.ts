@@ -146,3 +146,10 @@ export function updateActivityTrace(
     },
   }
 }
+
+/** Linhas acima disso (XML, JSON, URL, log colado) rolam na horizontal em vez de quebrar. */
+const LONG_LINE_CHARS = 90
+
+export function hasLongLine(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => line.length > LONG_LINE_CHARS)
+}
