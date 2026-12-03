@@ -37,6 +37,8 @@ export function SkillsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
+  // '' = todos os repositórios; 'global' = skills sem repositório.
+  const [repoFilter, setRepoFilter] = useState('')
 
   const [skillForm, setSkillForm] = useState<SkillCreate>(EMPTY_SKILL)
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null)
@@ -45,9 +47,13 @@ export function SkillsPage() {
   const [skillFormError, setSkillFormError] = useState<string | null>(null)
 
   const filteredSkills = useMemo(() => {
-    if (filterMode === 'all') return allSkills
-    return allSkills.filter((s) => s.active)
-  }, [allSkills, filterMode])
+    return allSkills.filter((s) => {
+      if (filterMode === 'active' && !s.active) return false
+      if (repoFilter === 'global') return !s.repository_id
+      if (repoFilter) return s.repository_id === repoFilter
+      return true
+    })
+  }, [allSkills, filterMode, repoFilter])
 
   useEffect(() => {
     void loadAll()
@@ -164,6 +170,8 @@ export function SkillsPage() {
       <SkillsPageSections
         filterMode={filterMode}
         onFilterChange={setFilterMode}
+        repoFilter={repoFilter}
+        onRepoFilterChange={setRepoFilter}
         loading={loading}
         error={error}
         workspaces={workspaces}

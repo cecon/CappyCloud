@@ -8,6 +8,9 @@ type FilterMode = 'all' | 'active'
 type SkillsPageSectionsProps = {
   filterMode: FilterMode
   onFilterChange: (mode: FilterMode) => void
+  /** '' = todos; 'global' = sem repositório; senão, id do repositório. */
+  repoFilter: string
+  onRepoFilterChange: (repoFilter: string) => void
   loading: boolean
   error: string | null
   workspaces: Workspace[]
@@ -41,6 +44,20 @@ export function SkillsPageSections(p: SkillsPageSectionsProps) {
             </p>
           </div>
           <div className={styles.crudToolbar}>
+            <select
+              className={`${styles.input} ${styles.compactSelect}`}
+              value={p.repoFilter}
+              onChange={(e) => p.onRepoFilterChange(e.target.value)}
+              aria-label="Filtrar por repositório"
+            >
+              <option value="">Todos os repos</option>
+              <option value="global">Global</option>
+              {[...p.workspaces]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((repo) => (
+                  <option key={repo.id} value={repo.id}>{repo.name}</option>
+                ))}
+            </select>
             <select
               className={`${styles.input} ${styles.compactSelect}`}
               value={p.filterMode}
