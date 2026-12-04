@@ -24,7 +24,7 @@ export function useConversationActions(
     setMainMode, setActiveId, setMessagesError, setMessagesLoading, setSessionProgressAnchor,
     setPermissionModeState, userDefaultPermissionMode, setPermissionWarningRuntimeConfirmed, inputRef,
     setConversations, setArchivedRefreshKey, setThoughtSteps, setContextProgress, setSubagentGroups,
-    setRuntimeStates, setInput,
+    setRuntimeStates, setInput, optimisticConversationIdRef,
   } = st
   const { setTrayItems, setIsDragOver } = tray
 
@@ -102,24 +102,44 @@ export function useConversationActions(
     }
   }
 
+  /** Solta a tela do stream atual sem cancelar: o agente segue no servidor e a conversa reconecta ao voltar. */
+  const detachStream = useCallback(() => {
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    optimisticConversationIdRef.current = null
+    setStreaming(false)
+    setThoughtSteps([])
+    setStreamStartedAt(null)
+    setStreamActivityAt(null)
+    setPendingAction(null)
+    setSessionProgressAnchor(null)
+    setContextProgress(null)
+    setSubagentGroups([])
+    setRuntimeStates([])
+    setActivityTraces({})
+  }, [
+    abortControllerRef, optimisticConversationIdRef, setStreaming, setThoughtSteps, setStreamStartedAt, setStreamActivityAt,
+    setPendingAction, setSessionProgressAnchor, setContextProgress, setSubagentGroups, setRuntimeStates,
+    setActivityTraces,
+  ])
+
   const handleNewChat = useCallback(() => {
     setMainMode('chat')
     closeMobile()
+    detachStream()
     setTrayItems([])
     setIsDragOver(false)
     setActiveId(null)
     setMessages([])
     setMessagesError(null)
     setMessagesLoading(false)
-    setSessionProgressAnchor(null)
-    setStreamActivityAt(null)
     setPermissionModeState(userDefaultPermissionMode)
     setPermissionWarningRuntimeConfirmed(false)
     setTimeout(() => inputRef.current?.focus(), 50)
     // Setters e refs têm identidade estável; listados só para o lint.
   }, [
-    closeMobile, userDefaultPermissionMode, setMainMode, setTrayItems, setIsDragOver, setActiveId,
-    setMessages, setMessagesError, setMessagesLoading, setSessionProgressAnchor, setStreamActivityAt,
+    closeMobile, detachStream, userDefaultPermissionMode, setMainMode, setTrayItems, setIsDragOver, setActiveId,
+    setMessages, setMessagesError, setMessagesLoading,
     setPermissionModeState, setPermissionWarningRuntimeConfirmed, inputRef,
   ])
 
@@ -162,17 +182,7 @@ export function useConversationActions(
   function handleSelectConversation(conversationId: string) {
     setMainMode('chat')
     if (conversationId === activeId) return
-    abortControllerRef.current?.abort()
-    abortControllerRef.current = null
-    setStreaming(false)
-    setThoughtSteps([])
-    setStreamActivityAt(null)
-    setPendingAction(null)
-    setSessionProgressAnchor(null)
-    setContextProgress(null)
-    setSubagentGroups([])
-    setRuntimeStates([])
-    setActivityTraces({})
+    detachStream()
     setInput('')
     setPermissionWarningRuntimeConfirmed(false)
     setActiveId(conversationId)

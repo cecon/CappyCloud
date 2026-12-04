@@ -34,6 +34,10 @@ class PipelineAdapter(AgentPort):
         result = self._pipeline.pipe(user_message, model_id, messages, body)
         return cast(Generator[str], result)
 
+    def attach(self, conversation_id: str, cursor: int | None = None) -> Generator[str]:
+        """Delegate to Pipeline.attach() (events of the active task, no dispatch)."""
+        return cast(Generator[str], self._pipeline.attach(conversation_id, cursor))
+
     async def dispatch(
         self,
         prompt: str,

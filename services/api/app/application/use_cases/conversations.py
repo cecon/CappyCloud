@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Generator
 
 from app.application.use_cases import _attachments_helpers as _att
 from app.application.use_cases._conversation_crud import (
@@ -180,16 +180,24 @@ class StreamMessage:
         pipeline_body["action_reply"] = action_reply
 
         return self._stream_chunks(
-            injected_prompt,
-            model_id,
-            messages_payload,
-            pipeline_body,
+            self._agent.pipe(injected_prompt, model_id, messages_payload, pipeline_body),
             conversation_id,
             user_id,
             user_role,
             effective_model,
             conv.workspace_id,
+            # Reconexão só vê o fim da resposta; quem grava é a própria task.
+            persist=not reconnecting_stream,
         )
+
+    async def attach(
+        self, conv_id: uuid.UUID, user_id: uuid.UUID, cursor: int = 0
+    ) -> AsyncGenerator[bytes]:
+        """Reabre o andamento de uma execução ativa, sem disparar outra nem gravar."""
+        if not await self._conversations.get(conv_id, user_id):
+            raise LookupError("Conversa não encontrada.")
+        gen = self._agent.attach(str(conv_id), cursor)
+        return self._stream_chunks(gen, conv_id, user_id, UserRole.USER, None, persist=False)
 
     async def _can_send_native_vision(self, override_model: str | None) -> bool:
         return await _att.can_send_native_vision(self._model_caps, override_model)
@@ -267,21 +275,19 @@ class StreamMessage:
 
     async def _stream_chunks(
         self,
-        content: str,
-        model_id: str,
-        messages_payload: list[dict],
-        pipeline_body: dict,
+        gen: Generator[str],
         conversation_id: uuid.UUID,
         user_id: uuid.UUID,
         user_role: UserRole,
         selected_model: str | None,
         workspace_id: uuid.UUID | None = None,
+        *,
+        persist: bool = True,
     ) -> AsyncGenerator[bytes]:
         state = StreamState()
-        gen = self._agent.pipe(content, model_id, messages_payload, pipeline_body)
 
         async def save_assistant_once() -> None:
-            if state.assistant_saved:
+            if state.assistant_saved or not persist:
                 return
             state.assistant_saved = True
             cost_usd = await self._compute_cost(state.usage)

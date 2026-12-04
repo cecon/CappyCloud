@@ -173,12 +173,15 @@ export function useSendMessage({ st, selection, tray, token, loadActivityHistory
         ])
       }
     } finally {
-      setStreaming(false)
-      setStreamStartedAt(null)
-      setStreamActivityAt(null)
-      setThoughtSteps((prev) => finishPendingThoughtTools(prev))
-      abortControllerRef.current = null
-      if (activeId) fetchConversationDiff(token, activeId).then((d) => setDiffStats(d.stats)).catch(() => {})
+      // Trocou de conversa no meio: o stream foi só desligado da tela, que já é de outra conversa.
+      if (abortControllerRef.current === ctrl) {
+        setStreaming(false)
+        setStreamStartedAt(null)
+        setStreamActivityAt(null)
+        setThoughtSteps((prev) => finishPendingThoughtTools(prev))
+        abortControllerRef.current = null
+        fetchConversationDiff(token, activeId).then((d) => setDiffStats(d.stats)).catch(() => {})
+      }
     }
   }
 
