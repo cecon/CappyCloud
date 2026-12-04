@@ -122,12 +122,11 @@ class StreamMessage:
         if model_from_runtime:
             effective_model, resolved_model_uuid = override_model, None
         else:
-            effective_model = await self._resolve_model(
-                user_id, user_role, override_model, conv.workspace_id
-            )
+            ws_id = conv.workspace_id
+            effective_model = await self._resolve_model(user_id, user_role, override_model, ws_id)
             # O pedido decide a linha (e o provider): o mesmo nome pode estar em dois providers.
-            resolved_model_uuid = await self._resolve_model_uuid(
-                user_id, user_role, override_model, conv.workspace_id
+            resolved_model_uuid = await resolve_model_uuid(
+                self._model_access, user_id, user_role, override_model, ws_id
             )
         if resolved_model_uuid and conv.ai_model_id != resolved_model_uuid:
             conv.ai_model_id = resolved_model_uuid
@@ -200,23 +199,12 @@ class StreamMessage:
         user_id: uuid.UUID,
         user_role: UserRole,
         override_model: str | None,
-        workspace_id: uuid.UUID | None = None,
+        ws_id: uuid.UUID | None = None,
     ) -> str | None:
         if self._model_access is None:
             return override_model
         return await self._model_access.resolve_model_for_user(
-            user_id, user_role, override_model, workspace_id
-        )
-
-    async def _resolve_model_uuid(
-        self,
-        user_id: uuid.UUID,
-        user_role: UserRole,
-        model_id: str | None,
-        workspace_id: uuid.UUID | None = None,
-    ) -> uuid.UUID | None:
-        return await resolve_model_uuid(
-            self._model_access, user_id, user_role, model_id, workspace_id
+            user_id, user_role, override_model, ws_id
         )
 
     async def _load_attachment_bytes(
@@ -300,8 +288,8 @@ class StreamMessage:
             await save_assistant_message(self._messages, conversation_id, state, cost_usd)
 
         async def is_authorized(model_used: str) -> bool:
-            return await self._final_model_is_authorized(
-                user_id, user_role, model_used, workspace_id
+            return await final_model_is_authorized(
+                self._model_access, user_id, user_role, model_used, workspace_id
             )
 
         yield _sse_comment("stream-open", padding=_SSE_INITIAL_FLUSH_BYTES)
@@ -345,14 +333,3 @@ class StreamMessage:
 
     async def _compute_cost(self, usage: dict) -> float:
         return await compute_cost(self._messages, usage)
-
-    async def _final_model_is_authorized(
-        self,
-        user_id: uuid.UUID,
-        user_role: UserRole,
-        model_id: str,
-        workspace_id: uuid.UUID | None = None,
-    ) -> bool:
-        return await final_model_is_authorized(
-            self._model_access, user_id, user_role, model_id, workspace_id
-        )
