@@ -5,6 +5,19 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from urllib.parse import quote
 
+# O código mostra o que o sistema faz; a regra fiscal (nota técnica, leiaute,
+# cálculo do portal) costuma estar só no TDN, na central TOTVS ou na norma.
+_FISCAL_WEB_RULE = (
+    "\n### Pesquisa na web em pergunta fiscal\n"
+    "Em pergunta fiscal ou de documento eletrônico (rejeição, divergência de valor, "
+    "nota técnica, leiaute, cálculo de tributo, IBS/CBS, regra de município ou "
+    "portal), pesquise na web (WebSearch) o TDN, a central de atendimento da TOTVS "
+    "e a norma oficial antes da resposta final, mesmo que o código pareça bastar. "
+    "Abra as páginas relevantes (WebFetch ou `webread <url>`) e cite título e URL. "
+    "Isso complementa o código e o Confluence, não os substitui. Nunca termine em "
+    '"faltam dados" ou numa suspeita sem fonte sem ter feito essa busca.'
+)
+
 
 def _clean_confluence_labels(raw_labels: object) -> list[str]:
     if isinstance(raw_labels, str):
@@ -264,4 +277,5 @@ def render_session_tools(
             "(WebSearch) e abra as páginas (WebFetch ou `webread <url>`). Não "
             "responda só que falta Confluence sem ter tentado a web."
         )
+    parts.append(_FISCAL_WEB_RULE)
     return "\n".join(parts)
