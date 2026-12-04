@@ -54,5 +54,10 @@ class AiModelAccessPolicy(ABC):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> str:
-        """Retorna ``model_id`` utilizável ou levanta ``PermissionError``."""
+        """Retorna ``model_id`` utilizável ou levanta ``PermissionError``.
+
+        ``workspace_id`` é o da conversa (``None`` sem workspace): providers
+        restritos a outros workspaces ficam de fora.
+        """

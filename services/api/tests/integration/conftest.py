@@ -117,6 +117,7 @@ class _AllowAllAiModelAccessPolicy(AiModelAccessPolicy):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> str:
         return requested_model_id or "openrouter/free"
 

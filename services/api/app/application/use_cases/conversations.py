@@ -122,9 +122,13 @@ class StreamMessage:
         if model_from_runtime:
             effective_model, resolved_model_uuid = override_model, None
         else:
-            effective_model = await self._resolve_model(user_id, user_role, override_model)
+            effective_model = await self._resolve_model(
+                user_id, user_role, override_model, conv.workspace_id
+            )
             # O pedido decide a linha (e o provider): o mesmo nome pode estar em dois providers.
-            resolved_model_uuid = await self._resolve_model_uuid(user_id, user_role, override_model)
+            resolved_model_uuid = await self._resolve_model_uuid(
+                user_id, user_role, override_model, conv.workspace_id
+            )
         if resolved_model_uuid and conv.ai_model_id != resolved_model_uuid:
             conv.ai_model_id = resolved_model_uuid
             should_update_conversation = True
@@ -185,6 +189,7 @@ class StreamMessage:
             user_id,
             user_role,
             effective_model,
+            conv.workspace_id,
         )
 
     async def _can_send_native_vision(self, override_model: str | None) -> bool:
@@ -195,18 +200,24 @@ class StreamMessage:
         user_id: uuid.UUID,
         user_role: UserRole,
         override_model: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> str | None:
         if self._model_access is None:
             return override_model
-        return await self._model_access.resolve_model_for_user(user_id, user_role, override_model)
+        return await self._model_access.resolve_model_for_user(
+            user_id, user_role, override_model, workspace_id
+        )
 
     async def _resolve_model_uuid(
         self,
         user_id: uuid.UUID,
         user_role: UserRole,
         model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> uuid.UUID | None:
-        return await resolve_model_uuid(self._model_access, user_id, user_role, model_id)
+        return await resolve_model_uuid(
+            self._model_access, user_id, user_role, model_id, workspace_id
+        )
 
     async def _load_attachment_bytes(
         self, conversation_id: uuid.UUID, attachment_ids: list[uuid.UUID]
@@ -276,6 +287,7 @@ class StreamMessage:
         user_id: uuid.UUID,
         user_role: UserRole,
         selected_model: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> AsyncGenerator[bytes]:
         state = StreamState()
         gen = self._agent.pipe(content, model_id, messages_payload, pipeline_body)
@@ -288,7 +300,9 @@ class StreamMessage:
             await save_assistant_message(self._messages, conversation_id, state, cost_usd)
 
         async def is_authorized(model_used: str) -> bool:
-            return await self._final_model_is_authorized(user_id, user_role, model_used)
+            return await self._final_model_is_authorized(
+                user_id, user_role, model_used, workspace_id
+            )
 
         yield _sse_comment("stream-open", padding=_SSE_INITIAL_FLUSH_BYTES)
         yield _sse_payload(
@@ -333,6 +347,12 @@ class StreamMessage:
         return await compute_cost(self._messages, usage)
 
     async def _final_model_is_authorized(
-        self, user_id: uuid.UUID, user_role: UserRole, model_id: str
+        self,
+        user_id: uuid.UUID,
+        user_role: UserRole,
+        model_id: str,
+        workspace_id: uuid.UUID | None = None,
     ) -> bool:
-        return await final_model_is_authorized(self._model_access, user_id, user_role, model_id)
+        return await final_model_is_authorized(
+            self._model_access, user_id, user_role, model_id, workspace_id
+        )

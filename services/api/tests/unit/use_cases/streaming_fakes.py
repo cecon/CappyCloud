@@ -23,6 +23,7 @@ class _FakeModelAccessPolicy(AiModelAccessPolicy):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> str:
         self.calls.append((user_id, role, requested_model_id))
         if self.deny:
@@ -40,6 +41,7 @@ class _SelectiveModelAccessPolicy(AiModelAccessPolicy):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> str:
         self.calls.append((user_id, role, requested_model_id))
         if requested_model_id and requested_model_id in self.allowed:

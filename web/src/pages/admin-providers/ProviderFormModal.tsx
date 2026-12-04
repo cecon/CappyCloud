@@ -24,6 +24,8 @@ type ProviderFormModalProps = {
   canSubmit: boolean
   onClose: () => void
   onSave: () => void
+  /** Workspaces para restringir o provider (value = id). */
+  workspaceOptions: { value: string; label: string }[]
 }
 
 export function ProviderFormModal({
@@ -35,6 +37,7 @@ export function ProviderFormModal({
   canSubmit,
   onClose,
   onSave,
+  workspaceOptions,
 }: ProviderFormModalProps) {
   // Lê o valor do evento já no handler: o updater de setForm roda depois, quando
   // event.currentTarget é null (o React zera o evento) e a tela quebrava.
@@ -171,6 +174,16 @@ export function ProviderFormModal({
           </>
         )}
 
+        <MultiSelect
+          label="Workspaces que podem usar"
+          description="Vazio: todos os workspaces. Com workspaces marcados, os modelos deste provider só aparecem e só rodam neles."
+          placeholder={form.workspace_ids.length ? undefined : 'Todos os workspaces'}
+          data={workspaceOptions}
+          value={form.workspace_ids}
+          onChange={(value) => setField('workspace_ids', value)}
+          searchable
+          clearable
+        />
         <Switch
           label="Provider ativo"
           checked={form.active}

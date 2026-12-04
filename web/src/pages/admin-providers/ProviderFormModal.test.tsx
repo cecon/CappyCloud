@@ -19,6 +19,7 @@ function Harness() {
         canSubmit
         onClose={() => {}}
         onSave={() => {}}
+        workspaceOptions={[]}
       />
       <output data-testid="state">{JSON.stringify(form)}</output>
     </>

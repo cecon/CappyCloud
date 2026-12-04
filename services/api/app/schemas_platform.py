@@ -107,6 +107,8 @@ class AiModelOut(BaseModel):
     tier: ModelTier = ModelTier.UNKNOWN
     active: bool
     created_at: datetime
+    # Workspaces do provider (vazio = todos); o chat esconde o modelo fora deles.
+    workspace_ids: list[str] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 

@@ -17,6 +17,8 @@ type ProvidersTableProps = {
   onEdit: (provider: AdminAiProvider) => void
   onAddModel: (provider: AdminAiProvider) => void
   onSync: (providerId: string) => void
+  /** Nome de cada workspace pelo id, para mostrar onde o provider vale. */
+  workspaceNames?: Record<string, string>
 }
 
 export function ProvidersTable({
@@ -26,6 +28,7 @@ export function ProvidersTable({
   onEdit,
   onAddModel,
   onSync,
+  workspaceNames = {},
 }: ProvidersTableProps) {
   return (
     <Table verticalSpacing="sm" highlightOnHover>
@@ -46,6 +49,11 @@ export function ProvidersTable({
           <Table.Tr key={p.id}>
             <Table.Td>
               <Text fw={500}>{p.name}</Text>
+              <Text size="xs" c="dimmed">
+                {p.workspace_ids?.length
+                  ? `Só em: ${p.workspace_ids.map((id) => workspaceNames[id] ?? id).join(', ')}`
+                  : 'Todos os workspaces'}
+              </Text>
             </Table.Td>
             <Table.Td>
               <Text size="xs" c="dimmed">

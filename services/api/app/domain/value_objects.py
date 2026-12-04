@@ -6,6 +6,7 @@ Pydantic validators in schemas.py delegate to these functions (DRY).
 from __future__ import annotations
 
 import re
+import uuid
 from enum import StrEnum
 
 # Alinhado ao frontend (validation.ts) — evita rejeições estritas do EmailStr.
@@ -221,3 +222,18 @@ def zendesk_ticket_id(ticket_number: str | None) -> int | None:
         return None
     number = int(value)
     return number if number > 0 else None
+
+
+def provider_allows_workspace(
+    workspace_ids: list | None, workspace_id: uuid.UUID | str | None
+) -> bool:
+    """Provider de IA pode atender uma conversa deste workspace?
+
+    Lista vazia libera o provider para tudo (inclusive conversa sem workspace).
+    Com lista, só os workspaces dela; conversa sem workspace fica de fora.
+    """
+    if not workspace_ids:
+        return True
+    if workspace_id is None:
+        return False
+    return str(workspace_id) in {str(w) for w in workspace_ids}

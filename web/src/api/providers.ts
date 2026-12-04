@@ -17,6 +17,8 @@ export interface AdminAiProvider {
   auth_state: 'configured' | 'missing-key' | 'inactive' | 'catalog-only' | string
   auth_label: string
   auth_next_action: string
+  /** Workspaces que podem usar o provider; vazio = todos. */
+  workspace_ids: string[]
 }
 
 export interface AdminProviderCreate {
@@ -31,6 +33,7 @@ export interface AdminProviderCreate {
   active?: boolean
   is_default_text?: boolean
   is_default_embedding?: boolean
+  workspace_ids?: string[]
 }
 
 export interface AdminProviderPatch {
@@ -39,6 +42,7 @@ export interface AdminProviderPatch {
   api_format?: ProviderApiFormat
   api_key?: string
   active?: boolean
+  workspace_ids?: string[]
 }
 
 export async function fetchAdminProviders(token: string): Promise<AdminAiProvider[]> {

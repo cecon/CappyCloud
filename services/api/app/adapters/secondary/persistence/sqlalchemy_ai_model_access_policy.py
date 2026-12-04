@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.entities import UserRole
+from app.domain.value_objects import provider_allows_workspace
 from app.infrastructure.orm_models_access import UserAiModelAccess
 from app.infrastructure.orm_models_platform import AiModel, AiProvider
 from app.ports.user_access import AiModelAccessPolicy
@@ -26,6 +28,13 @@ def parse_model_row_id(requested: str | None) -> uuid.UUID | None:
         return uuid.UUID(requested)
     except ValueError:
         return None
+
+
+def keep_workspace_models(
+    rows: Iterable[tuple[AiModel, list | None]], workspace_id: uuid.UUID | None
+) -> list[AiModel]:
+    """Modelos de ``(modelo, workspace_ids do provider)`` liberados no workspace."""
+    return [model for model, ws_ids in rows if provider_allows_workspace(ws_ids, workspace_id)]
 
 
 def order_candidates(rows: list[AiModel], requested_model_id: str | None) -> list[AiModel]:
@@ -57,8 +66,9 @@ class SQLAlchemyAiModelAccessPolicy(AiModelAccessPolicy):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> str:
-        model = await self._resolve(user_id, role, requested_model_id)
+        model = await self._resolve(user_id, role, requested_model_id, workspace_id)
         return model.model_id
 
     async def resolve_model_uuid_for_user(
@@ -66,8 +76,9 @@ class SQLAlchemyAiModelAccessPolicy(AiModelAccessPolicy):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None = None,
     ) -> uuid.UUID:
-        model = await self._resolve(user_id, role, requested_model_id)
+        model = await self._resolve(user_id, role, requested_model_id, workspace_id)
         return model.id
 
     async def _resolve(
@@ -75,8 +86,9 @@ class SQLAlchemyAiModelAccessPolicy(AiModelAccessPolicy):
         user_id: uuid.UUID,
         role: UserRole,
         requested_model_id: str | None,
+        workspace_id: uuid.UUID | None,
     ) -> AiModel:
-        candidates = await self._active_text_models(requested_model_id)
+        candidates = await self._active_text_models(requested_model_id, workspace_id)
         allowed: set[uuid.UUID] = set()
         if candidates and role is not UserRole.ADMIN:
             allowed = set(
@@ -93,14 +105,17 @@ class SQLAlchemyAiModelAccessPolicy(AiModelAccessPolicy):
             )
         return choose_model(candidates, role, allowed)
 
-    async def _active_text_models(self, requested_model_id: str | None) -> list[AiModel]:
+    async def _active_text_models(
+        self, requested_model_id: str | None, workspace_id: uuid.UUID | None
+    ) -> list[AiModel]:
         """Linhas candidatas, a default de texto primeiro.
 
         Id da linha: só ela. ``model_id``: todas as linhas com esse nome. Vazio:
-        o catálogo inteiro (a default, ou a primeira por nome).
+        o catálogo inteiro (a default, ou a primeira por nome). Providers
+        restritos a outros workspaces ficam de fora.
         """
         stmt = (
-            select(AiModel)
+            select(AiModel, AiProvider.workspace_ids)
             .join(AiProvider)
             .where(AiModel.active.is_(True))
             .where(AiProvider.active.is_(True))
@@ -112,5 +127,6 @@ class SQLAlchemyAiModelAccessPolicy(AiModelAccessPolicy):
         elif requested_model_id:
             stmt = stmt.where(AiModel.model_id == requested_model_id)
 
-        rows = (await self._session.execute(stmt.order_by(AiModel.display_name))).scalars().all()
-        return order_candidates(list(rows), requested_model_id)
+        result = await self._session.execute(stmt.order_by(AiModel.display_name))
+        rows = [(model, ws_ids) for model, ws_ids in result.all()]
+        return order_candidates(keep_workspace_models(rows, workspace_id), requested_model_id)

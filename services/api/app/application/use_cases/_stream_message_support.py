@@ -190,14 +190,15 @@ async def resolve_model_uuid(
     user_id: uuid.UUID,
     user_role: UserRole,
     model_id: str | None,
+    workspace_id: uuid.UUID | None = None,
 ) -> uuid.UUID | None:
     resolver = cast(
-        Callable[[uuid.UUID, UserRole, str | None], Awaitable[uuid.UUID | None]] | None,
+        Callable[..., Awaitable[uuid.UUID | None]] | None,
         getattr(model_access, "resolve_model_uuid_for_user", None),
     )
     if resolver is None:
         return None
-    return await resolver(user_id, user_role, model_id)
+    return await resolver(user_id, user_role, model_id, workspace_id)
 
 
 async def final_model_is_authorized(
@@ -205,11 +206,14 @@ async def final_model_is_authorized(
     user_id: uuid.UUID,
     user_role: UserRole,
     model_id: str,
+    workspace_id: uuid.UUID | None = None,
 ) -> bool:
     if model_access is None:
         return True
     try:
-        resolved = await model_access.resolve_model_for_user(user_id, user_role, model_id)
+        resolved = await model_access.resolve_model_for_user(
+            user_id, user_role, model_id, workspace_id
+        )
     except PermissionError:
         return False
     return resolved == model_id
