@@ -53,6 +53,43 @@ describe('AdminProvidersPage', () => {
     expect(screen.queryByText(/sk-/i)).not.toBeInTheDocument()
   })
 
+  it('shows which workspaces can use a restricted provider', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
+      const path = String(url)
+      if (path.endsWith('/api/auth/me')) {
+        return new Response(JSON.stringify({
+          id: 'user-1', email: 'admin@example.com', role: 'admin',
+          is_super_admin: true, must_change_password: false,
+        }))
+      }
+      if (path.endsWith('/api/admin/workspaces')) {
+        return new Response(JSON.stringify([{ id: 'ws-1', slug: 'protheus', name: 'Protheus' }]))
+      }
+      if (path.endsWith('/api/admin/providers')) {
+        return new Response(JSON.stringify([
+          {
+            id: 'provider-1', name: 'Azure', base_url: 'https://azure.example/openai/v1',
+            api_format: 'anthropic', active: true, last_synced_at: null, models_count: 1,
+            auth_state: 'configured', auth_label: 'Configurado', auth_next_action: '',
+            workspace_ids: ['ws-1'],
+          },
+          {
+            id: 'provider-2', name: 'OpenRouter', base_url: 'https://openrouter.ai/api/v1',
+            api_format: 'chat_completions', active: true, last_synced_at: null, models_count: 1,
+            auth_state: 'configured', auth_label: 'Configurado', auth_next_action: '',
+            workspace_ids: [],
+          },
+        ]))
+      }
+      return new Response('{}', { status: 404 })
+    }))
+
+    render(<AdminProvidersPage />)
+
+    expect(await screen.findByText('Só em: Protheus')).toBeInTheDocument()
+    expect(screen.getByText('Todos os workspaces')).toBeInTheDocument()
+  })
+
   it('adds a manual model to an existing provider', async () => {
     const calls: Array<{ path: string; method: string; body: unknown }> = []
     vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {

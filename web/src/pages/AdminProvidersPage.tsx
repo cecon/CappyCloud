@@ -20,6 +20,7 @@ import {
   type AiModelSyncResult,
   errorToUserMessage,
   fetchAdminProviders,
+  fetchAdminWorkspaces,
   getToken,
   patchAdminProvider,
   syncAdminProvider,
@@ -44,6 +45,7 @@ export function AdminProvidersPage() {
   const [editingProvider, setEditingProvider] = useState<AdminAiProvider | null>(null)
   const [form, setForm] = useState<ProviderFormState>(EMPTY_FORM)
   const [modelProvider, setModelProvider] = useState<AdminAiProvider | null>(null)
+  const [workspaceOptions, setWorkspaceOptions] = useState<{ value: string; label: string }[]>([])
 
   const reload = useCallback(async () => {
     const token = getToken()
@@ -60,6 +62,21 @@ export function AdminProvidersPage() {
   useEffect(() => {
     void reload()
   }, [reload])
+
+  // Opções do campo "Workspaces que podem usar" do provider.
+  useEffect(() => {
+    const token = getToken()
+    if (!token) return
+    fetchAdminWorkspaces(token)
+      .then((list) =>
+        setWorkspaceOptions(
+          [...list]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((ws) => ({ value: ws.id, label: ws.name })),
+        ),
+      )
+      .catch(() => setWorkspaceOptions([]))
+  }, [])
 
   async function handleSync(providerId: string) {
     const token = getToken()
@@ -105,6 +122,7 @@ export function AdminProvidersPage() {
           api_format: form.api_format,
           api_key: form.api_key.trim() || undefined,
           active: form.active,
+          workspace_ids: form.workspace_ids,
         })
       } else {
         const payload: AdminProviderCreate = {
@@ -119,6 +137,7 @@ export function AdminProvidersPage() {
           active: form.active,
           is_default_text: form.is_default_text,
           is_default_embedding: form.is_default_embedding,
+          workspace_ids: form.workspace_ids,
         }
         await createAdminProvider(token, payload)
       }
@@ -220,6 +239,7 @@ export function AdminProvidersPage() {
                 setModelProvider(provider)
               }}
               onSync={(providerId) => void handleSync(providerId)}
+              workspaceNames={Object.fromEntries(workspaceOptions.map((o) => [o.value, o.label]))}
             />
           )}
         </Paper>
@@ -233,6 +253,7 @@ export function AdminProvidersPage() {
           canSubmit={canSubmit}
           onClose={() => setFormOpened(false)}
           onSave={() => void handleSaveProvider()}
+          workspaceOptions={workspaceOptions}
         />
 
         <AddModelModal

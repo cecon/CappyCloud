@@ -27,7 +27,10 @@ from app.schemas import ConversationCreate, ConversationOut
 
 
 async def resolve_ai_model_id(
-    session: AsyncSession, current: User, model_id: str | None
+    session: AsyncSession,
+    current: User,
+    model_id: str | None,
+    workspace_id: uuid.UUID | None = None,
 ) -> uuid.UUID | None:
     """Valida o modelo pedido contra o acesso do utilizador e devolve o id ativo.
 
@@ -39,7 +42,7 @@ async def resolve_ai_model_id(
     try:
         # ``model_id`` é o id da linha (seletor do chat) ou o nome do modelo.
         return await SQLAlchemyAiModelAccessPolicy(session).resolve_model_uuid_for_user(
-            current.id, current.role, model_id
+            current.id, current.role, model_id, workspace_id
         )
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
@@ -100,7 +103,7 @@ async def create_workspace_conversation(
         )
 
     await ensure_sandbox_ready_for_chat(session, ws.sandbox_id)
-    ai_model_id = await resolve_ai_model_id(session, current, body.model_id)
+    ai_model_id = await resolve_ai_model_id(session, current, body.model_id, ws.id)
     repos = [
         {
             "slug": link.repository.slug,

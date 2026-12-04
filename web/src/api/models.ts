@@ -20,6 +20,17 @@ export interface AiModel {
   tier: ModelTier
   active: boolean
   created_at: string
+  /** Workspaces em que o provider do modelo pode ser usado (vazio = todos). */
+  workspace_ids?: string[]
+}
+
+/** Modelos que valem para uma conversa neste workspace (``null`` = sem workspace). */
+export function modelsForWorkspace(models: AiModel[], workspaceId: string | null): AiModel[] {
+  return models.filter((model) => {
+    const allowed = model.workspace_ids ?? []
+    if (allowed.length === 0) return true
+    return workspaceId !== null && allowed.includes(workspaceId)
+  })
 }
 
 export interface AiModelSyncResult {

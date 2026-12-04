@@ -17,6 +17,9 @@ from app.adapters.primary.http.deps import (
     get_db_session,
     require_role,
 )
+from app.adapters.secondary.persistence.sqlalchemy_ai_model_access_policy import (
+    keep_workspace_models,
+)
 from app.adapters.secondary.persistence.sqlalchemy_user_access_repo import (
     SQLAlchemyUserAiModelAccessRepository,
 )
@@ -131,14 +134,18 @@ async def update_ai_provider_key(
 async def list_ai_models(
     current: Annotated[User, Depends(get_authenticated_user)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    workspace_id: uuid.UUID | None = None,
+    scoped: bool = False,
 ) -> list[AiModelOut]:
     """Lista modelos ativos disponíveis ao utilizador (ADR-005 §5).
 
     - ADMIN vê todos os modelos ativos (filtra apenas por capability ``text``).
     - USER vê apenas modelos para os quais tem ``UserAiModelAccess``.
+    - Com ``workspace_id`` (ou ``scoped=true`` para conversa sem workspace), tira
+      os providers restritos a outros workspaces.
     """
     stmt = (
-        select(AiModel)
+        select(AiModel, AiProvider.workspace_ids)
         .join(AiProvider)
         .where(_active_text_model_filter())
         .where(AiProvider.active.is_(True))
@@ -151,8 +158,18 @@ async def list_ai_models(
         if not allowed:
             return []
         stmt = stmt.where(AiModel.id.in_(allowed))
-    rows = await session.execute(stmt)
-    return [AiModelOut.model_validate(r) for r in rows.scalars()]
+    rows = [(model, ws_ids) for model, ws_ids in (await session.execute(stmt)).all()]
+    ws_by_model = {model.id: [str(w) for w in (ws_ids or [])] for model, ws_ids in rows}
+    if scoped or workspace_id is not None:
+        models = keep_workspace_models(rows, workspace_id)
+    else:
+        models = [model for model, _ws_ids in rows]
+    return [
+        AiModelOut.model_validate(model).model_copy(
+            update={"workspace_ids": ws_by_model.get(model.id, [])}
+        )
+        for model in models
+    ]
 
 
 @router.post(

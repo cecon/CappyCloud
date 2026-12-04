@@ -112,13 +112,9 @@ class _StubRuntimeGateway(SandboxRuntimeGateway):
 
 
 class _AllowAllAiModelAccessPolicy(AiModelAccessPolicy):
-    async def resolve_model_for_user(
-        self,
-        user_id: uuid.UUID,
-        role: UserRole,
-        requested_model_id: str | None,
-    ) -> str:
-        return requested_model_id or "openrouter/free"
+    async def resolve_model_for_user(self, *args: object) -> str:  # type: ignore[override]
+        # (user_id, role, requested_model_id, workspace_id): libera o pedido.
+        return str(args[2] or "openrouter/free")
 
 
 class _FakeRepositoryMcpToolGateway(RepositoryMcpToolGateway):

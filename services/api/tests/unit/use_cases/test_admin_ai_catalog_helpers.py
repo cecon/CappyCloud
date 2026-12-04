@@ -16,10 +16,13 @@ def test_admin_provider_out_includes_sanitized_auth_state_without_secret_fields(
         active=True,
         api_key_encrypted="",
         last_synced_at=datetime(2026, 8, 8, tzinfo=UTC),
+        workspace_ids=[],
     )
 
     dto = admin_provider_out(provider, models_count=3)
     data = dto.model_dump()
+
+    assert data["workspace_ids"] == []
 
     assert data["auth_state"] == "missing-key"
     assert data["auth_label"] == "Chave pendente"

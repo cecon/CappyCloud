@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import {
   Button,
+  Checkbox,
   Divider,
   Group,
   Modal,
@@ -10,6 +11,7 @@ import {
   Select,
   Stack,
   Switch,
+  Text,
   TextInput,
 } from '@/components/ui/legacy'
 import type { AdminAiProvider } from '../../api'
@@ -24,6 +26,8 @@ type ProviderFormModalProps = {
   canSubmit: boolean
   onClose: () => void
   onSave: () => void
+  /** Workspaces para restringir o provider (value = id). */
+  workspaceOptions: { value: string; label: string }[]
 }
 
 export function ProviderFormModal({
@@ -35,6 +39,7 @@ export function ProviderFormModal({
   canSubmit,
   onClose,
   onSave,
+  workspaceOptions,
 }: ProviderFormModalProps) {
   // Lê o valor do evento já no handler: o updater de setForm roda depois, quando
   // event.currentTarget é null (o React zera o evento) e a tela quebrava.
@@ -171,6 +176,35 @@ export function ProviderFormModal({
           </>
         )}
 
+        <Stack gap={4}>
+          <Text size="sm" fw={500}>
+            Workspaces que podem usar
+          </Text>
+          <Text size="xs" c="dimmed">
+            Nenhum marcado: todos os workspaces. Com workspaces marcados, os modelos deste provider só
+            aparecem e só rodam neles.
+          </Text>
+          <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+            <Stack gap={6}>
+              {workspaceOptions.map((option) => (
+                <Checkbox
+                  key={option.value}
+                  label={option.label}
+                  checked={form.workspace_ids.includes(option.value)}
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked
+                    setForm((prev) => ({
+                      ...prev,
+                      workspace_ids: checked
+                        ? [...prev.workspace_ids, option.value]
+                        : prev.workspace_ids.filter((id) => id !== option.value),
+                    }))
+                  }}
+                />
+              ))}
+            </Stack>
+          </div>
+        </Stack>
         <Switch
           label="Provider ativo"
           checked={form.active}

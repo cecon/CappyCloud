@@ -1,12 +1,12 @@
-import { useCallback, useMemo, useState } from 'react'
-import { DEFAULT_PERMISSION_MODE, type PermissionMode } from '../../api'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { DEFAULT_PERMISSION_MODE, modelsForWorkspace, type PermissionMode } from '../../api'
 import {
   CLAUDE_CLI_DEFAULT_MODEL,
   claudeCliModelFor,
   usesClaudeCli,
 } from '../../components/claudeCliModels'
 import { CLAUDE_CLI_MODEL_KEY } from './constants'
-import { sortModelsForSelect } from './preferences'
+import { defaultTextModelId, sortModelsForSelect, validModelId } from './preferences'
 import { isSandboxAvailable } from './sandboxStatus'
 import type { ChatPageState } from './useChatPageState'
 
@@ -14,9 +14,8 @@ import type { ChatPageState } from './useChatPageState'
 export function useChatSelection(st: ChatPageState) {
   const {
     models, activeId, conversations, projectWorkspaces, selectedWorkspaceId,
-    chosenPermissionMode, sandboxes, selectedSandboxId, workspaces,
+    chosenPermissionMode, sandboxes, selectedSandboxId, workspaces, selectedModelId, setSelectedModelId,
   } = st
-  const sortedModels = useMemo(() => sortModelsForSelect(models), [models])
   // Sandbox da próxima mensagem: a da conversa aberta ou a do workspace da nova conversa.
   const runtimeSandboxId = activeId
     ? conversations.find((conversation) => conversation.id === activeId)?.sandbox_id
@@ -25,6 +24,12 @@ export function useChatSelection(st: ChatPageState) {
   const permissionWorkspaceId = activeId
     ? conversations.find((conversation) => conversation.id === activeId)?.workspace_id
     : selectedWorkspaceId
+  // Provider restrito a outros workspaces não aparece (conversa sem workspace: só os livres).
+  const modelWorkspaceId = permissionWorkspaceId || null
+  const sortedModels = useMemo(
+    () => sortModelsForSelect(modelsForWorkspace(models, modelWorkspaceId)),
+    [models, modelWorkspaceId],
+  )
   const planModeEnabled = permissionWorkspaceId
     ? !!projectWorkspaces.find((workspace) => workspace.id === permissionWorkspaceId)?.plan_mode_enabled
     : true
@@ -48,6 +53,11 @@ export function useChatSelection(st: ChatPageState) {
       // Sem storage: vale só nesta aba.
     }
   }, [])
+  // Modelo escolhido fora deste workspace: volta para o padrão dos que valem aqui.
+  useEffect(() => {
+    if (onClaudeCli || sortedModels.length === 0) return
+    if (!validModelId(sortedModels, selectedModelId)) setSelectedModelId(defaultTextModelId(sortedModels))
+  }, [onClaudeCli, sortedModels, selectedModelId, setSelectedModelId])
   const availableSandboxes = useMemo(() => sandboxes.filter(isSandboxAvailable), [sandboxes])
   const selectedSandbox = useMemo(
     () => sandboxes.find((sandbox) => sandbox.id === selectedSandboxId) ?? null,

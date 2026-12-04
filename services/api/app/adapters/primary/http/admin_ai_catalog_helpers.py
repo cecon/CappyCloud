@@ -14,6 +14,7 @@ from app.application.use_cases.admin_ai_provider_auth import DeriveProviderAuthS
 from app.domain.entities import ModelTier
 from app.infrastructure.azure_foundry_models import is_azure_foundry_endpoint
 from app.infrastructure.orm_models import AiModel, AiProvider
+from app.infrastructure.orm_models_workspaces import Workspace
 
 _SUPPORTED_API_FORMATS = {"chat_completions", "responses", "anthropic"}
 _SUPPORTED_CAPABILITIES = {"text", "vision", "embedding", "audio", "video", "image"}
@@ -70,6 +71,8 @@ class AdminProviderOut(BaseModel):
     active: bool
     last_synced_at: str | None = None
     models_count: int = 0
+    # Workspaces que podem usar o provider; vazio = todos.
+    workspace_ids: list[uuid.UUID] = Field(default_factory=list)
     auth_state: str = "missing-key"
     auth_label: str = "Chave pendente"
     auth_next_action: str = "Cadastre a chave do provider para liberar execução no runtime."
@@ -85,6 +88,7 @@ def admin_provider_out(provider: AiProvider, models_count: int) -> AdminProvider
         active=provider.active,
         last_synced_at=provider.last_synced_at.isoformat() if provider.last_synced_at else None,
         models_count=models_count,
+        workspace_ids=[uuid.UUID(str(w)) for w in (provider.workspace_ids or [])],
         auth_state=auth_state.state,
         auth_label=auth_state.label,
         auth_next_action=auth_state.next_action,
@@ -103,6 +107,7 @@ class AdminProviderCreate(BaseModel):
     is_default_text: bool = False
     is_default_embedding: bool = False
     capabilities: list[str] = Field(default_factory=lambda: ["text"])
+    workspace_ids: list[uuid.UUID] = Field(default_factory=list)
 
     @field_validator("api_format")
     @classmethod
@@ -121,6 +126,7 @@ class AdminProviderPatch(BaseModel):
     api_format: str | None = Field(default=None, max_length=32)
     api_key: str | None = Field(default=None, max_length=4096)
     active: bool | None = None
+    workspace_ids: list[uuid.UUID] | None = None
 
     @field_validator("api_format")
     @classmethod
@@ -245,3 +251,20 @@ async def create_manual_model(
     if body.is_default_embedding:
         await set_default_capability(session, model, "embedding", True)
     return model
+
+
+async def valid_workspace_ids(session: AsyncSession, workspace_ids: list[uuid.UUID]) -> list[str]:
+    """Ids de workspace do provider, sem repetidos; 422 se algum não existir."""
+    wanted = list(dict.fromkeys(workspace_ids))
+    if not wanted:
+        return []
+    found = set(
+        (await session.execute(select(Workspace.id).where(Workspace.id.in_(wanted)))).scalars()
+    )
+    missing = [str(w) for w in wanted if w not in found]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Workspace não encontrado: {', '.join(missing)}.",
+        )
+    return [str(w) for w in wanted]

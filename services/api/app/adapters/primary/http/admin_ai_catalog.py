@@ -30,6 +30,7 @@ from app.adapters.primary.http.admin_ai_catalog_helpers import (
     ensure_unique_provider_name,
     normalise_capabilities,
     set_default_capability,
+    valid_workspace_ids,
 )
 from app.adapters.primary.http.admin_ai_catalog_sync import (
     supports_azure_foundry_sync,
@@ -89,6 +90,7 @@ async def create_provider(
         api_format=api_format,
         active=body.active,
         api_key_encrypted=get_encryptor().encrypt(body.api_key) if body.api_key else "",
+        workspace_ids=await valid_workspace_ids(session, body.workspace_ids),
     )
     session.add(provider)
     await session.flush()
@@ -149,6 +151,8 @@ async def patch_provider(
         provider.api_key_encrypted = get_encryptor().encrypt(body.api_key)
     if body.active is not None:
         provider.active = body.active
+    if body.workspace_ids is not None:
+        provider.workspace_ids = await valid_workspace_ids(session, body.workspace_ids)
     await session.commit()
     await session.refresh(provider)
     count = (

@@ -28,6 +28,8 @@ export type ProviderFormState = {
   active: boolean
   is_default_text: boolean
   is_default_embedding: boolean
+  /** Workspaces que podem usar o provider; vazio = todos. */
+  workspace_ids: string[]
 }
 
 export const EMPTY_FORM: ProviderFormState = {
@@ -42,6 +44,7 @@ export const EMPTY_FORM: ProviderFormState = {
   active: true,
   is_default_text: false,
   is_default_embedding: false,
+  workspace_ids: [],
 }
 
 export function formFromProvider(provider: AdminAiProvider): ProviderFormState {
@@ -51,5 +54,6 @@ export function formFromProvider(provider: AdminAiProvider): ProviderFormState {
     base_url: provider.base_url,
     api_format: provider.api_format,
     active: provider.active,
+    workspace_ids: provider.workspace_ids ?? [],
   }
 }
