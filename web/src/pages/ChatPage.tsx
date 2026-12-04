@@ -19,6 +19,7 @@ import { useChatSelection } from './chat/useChatSelection'
 import { useConversationActions } from './chat/useConversationActions'
 import { useConversationList } from './chat/useConversationList'
 import { useConversationMessages } from './chat/useConversationMessages'
+import { useRunReattach } from './chat/useRunReattach'
 import { usePermissionSettings } from './chat/usePermissionSettings'
 import { usePromptTemplate } from './chat/usePromptTemplate'
 import { useRepoPreferences } from './chat/useRepoPreferences'
@@ -60,6 +61,7 @@ export function ChatPage() {
   useRepoPreferences(st, selection.availableSandboxes)
   usePromptTemplate(st)
   const loadActivityHistory = useConversationMessages(st, token)
+  useRunReattach(st, token, loadActivityHistory)
   const actions = useConversationActions(st, tray, token, closeMobile)
   const handleNewChatWithMessage = useStartConversation({ st, selection, tray, token, loadActivityHistory })
   const { handleSend, handleActionReply } = useSendMessage({ st, selection, tray, token, loadActivityHistory })

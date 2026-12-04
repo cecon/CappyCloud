@@ -38,6 +38,7 @@ from app.adapters.primary.http import conversation_diff as conv_diff_router
 from app.adapters.primary.http import conversation_files as conv_files_router
 from app.adapters.primary.http import conversation_manage as conv_manage_router
 from app.adapters.primary.http import conversation_pr as conv_pr_router
+from app.adapters.primary.http import conversation_runs as conv_runs_router
 from app.adapters.primary.http import conversations as conv_router
 from app.adapters.primary.http import document_graph as document_graph_router
 from app.adapters.primary.http import documents as documents_router
@@ -224,6 +225,7 @@ app.include_router(conv_activity_router.router, prefix="/api")
 app.include_router(conv_commands_router.router, prefix="/api")
 app.include_router(conv_diff_router.router, prefix="/api")
 app.include_router(conv_files_router.router, prefix="/api")
+app.include_router(conv_runs_router.router, prefix="/api")
 app.include_router(conv_pr_router.router, prefix="/api")
 app.include_router(env_router.router, prefix="/api")
 app.include_router(routines_router.router, prefix="/api")

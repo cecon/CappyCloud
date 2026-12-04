@@ -174,12 +174,15 @@ export function useStartConversation({ st, selection, tray, token, loadActivityH
         ])
       }
     } finally {
-      setStreaming(false)
-      setStreamStartedAt(null)
-      setStreamActivityAt(null)
-      setThoughtSteps((prev) => finishPendingThoughtTools(prev))
-      abortControllerRef.current = null
-      fetchConversationDiff(token, c.id).then((d) => setDiffStats(d.stats)).catch(() => {})
+      // Trocou de conversa no meio: o stream foi só desligado da tela, que já é de outra conversa.
+      if (abortControllerRef.current === ctrl) {
+        setStreaming(false)
+        setStreamStartedAt(null)
+        setStreamActivityAt(null)
+        setThoughtSteps((prev) => finishPendingThoughtTools(prev))
+        abortControllerRef.current = null
+        fetchConversationDiff(token, c.id).then((d) => setDiffStats(d.stats)).catch(() => {})
+      }
     }
   }
 

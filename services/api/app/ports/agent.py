@@ -34,6 +34,18 @@ class AgentPort(ABC):
             body: Request metadata (user_id, conversation_id, etc.).
         """
 
+    def attach(self, conversation_id: str, cursor: int | None = None) -> Generator[str]:
+        """Stream the events of the conversation's active task without dispatching.
+
+        Used when the user comes back to a conversation that is still running.
+        Yields nothing when there is no active task.
+
+        Args:
+            conversation_id: UUID of the conversation.
+            cursor: Last agent_event.id already seen (0 replays the whole task).
+        """
+        yield from ()
+
     @abstractmethod
     async def dispatch(
         self,

@@ -19,28 +19,63 @@ export async function streamAssistantReply(
   cursor?: number | null,
   actionReply = false,
 ): Promise<void> {
-  const { signal, ...eventHandlers } = handlers
   const bodyPayload: Record<string, unknown> = { content }
   if (modelId) bodyPayload.model_id = modelId
   if (attachmentIds && attachmentIds.length > 0) bodyPayload.attachment_ids = attachmentIds
   if (permissionMode) bodyPayload.permission_mode = permissionMode
   if (executionProfile) bodyPayload.execution_profile = executionProfile
   if (actionReply) bodyPayload.action_reply = true
+  await consumeEventStream(
+    (qs) =>
+      apiFetch(`/api/conversations/${conversationId}/messages/stream${qs}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload),
+        signal: handlers.signal,
+      }),
+    handlers,
+    cursor,
+  )
+}
+
+/** Diz se a conversa tem uma execução do agente em andamento no servidor. */
+export async function fetchConversationRun(token: string, conversationId: string): Promise<boolean> {
+  const res = await apiFetch(`/api/conversations/${conversationId}/run`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) return false
+  const data = (await res.json()) as { active?: boolean }
+  return Boolean(data.active)
+}
+
+/**
+ * Volta a acompanhar a execução em andamento (eventos desde o início), sem
+ * mandar mensagem: mandar outra cancelaria a execução atual.
+ */
+export async function attachToRun(token: string, conversationId: string, handlers: StreamHandlers): Promise<void> {
+  await consumeEventStream(
+    (qs) =>
+      apiFetch(`/api/conversations/${conversationId}/run/stream${qs}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: handlers.signal,
+      }),
+    handlers,
+    0,
+  )
+}
+
+async function consumeEventStream(
+  open: (query: string) => Promise<Response>,
+  handlers: StreamHandlers,
+  cursor?: number | null,
+): Promise<void> {
+  const eventHandlers = handlers
   let retryCursor = cursor
   let retries = 0
   let reader: ReadableStreamDefaultReader<Uint8Array>
 
   async function openReader(): Promise<ReadableStreamDefaultReader<Uint8Array>> {
-    const qs = retryCursor != null ? `?cursor=${encodeURIComponent(String(retryCursor))}` : ''
-    const res = await apiFetch(`/api/conversations/${conversationId}/messages/stream${qs}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(bodyPayload),
-      signal,
-    })
+    const res = await open(retryCursor != null ? `?cursor=${encodeURIComponent(String(retryCursor))}` : '')
     if (!res.ok) {
       const err = await res.text()
       throw new Error(err || 'Erro no agente')

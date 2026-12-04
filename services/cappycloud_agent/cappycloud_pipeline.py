@@ -158,6 +158,10 @@ class Pipeline(PipelinePromptMixin):
             if task_id:
                 yield from self._stream_events(task_id, cursor)
                 return
+            # Reconexão depois que a task terminou: a resposta já está salva.
+            # Cair no dispatch abaixo rodaria a pergunta de novo.
+            yield sse({"type": "done", "model_used": None})
+            return
 
         if action_reply:
             task_id = self._run(
@@ -272,6 +276,16 @@ class Pipeline(PipelinePromptMixin):
             return
 
         yield from self._stream_events(task_id, cursor)
+
+    def attach(self, conversation_id: str, cursor: int | None) -> Generator[str]:
+        """Acompanha a task ativa da conversa sem disparar outra (tela que voltou)."""
+        if self._dispatcher is None:
+            return
+        task_id = self._run(
+            self._dispatcher.get_active_task_id(conversation_id), timeout=10
+        )
+        if task_id:
+            yield from self._stream_events(task_id, cursor)
 
     def _stream_events(
         self,
