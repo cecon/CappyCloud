@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import {
   Button,
+  Checkbox,
   Divider,
   Group,
   Modal,
@@ -10,6 +11,7 @@ import {
   Select,
   Stack,
   Switch,
+  Text,
   TextInput,
 } from '@/components/ui/legacy'
 import type { AdminAiProvider } from '../../api'
@@ -174,16 +176,35 @@ export function ProviderFormModal({
           </>
         )}
 
-        <MultiSelect
-          label="Workspaces que podem usar"
-          description="Vazio: todos os workspaces. Com workspaces marcados, os modelos deste provider só aparecem e só rodam neles."
-          placeholder={form.workspace_ids.length ? undefined : 'Todos os workspaces'}
-          data={workspaceOptions}
-          value={form.workspace_ids}
-          onChange={(value) => setField('workspace_ids', value)}
-          searchable
-          clearable
-        />
+        <Stack gap={4}>
+          <Text size="sm" fw={500}>
+            Workspaces que podem usar
+          </Text>
+          <Text size="xs" c="dimmed">
+            Nenhum marcado: todos os workspaces. Com workspaces marcados, os modelos deste provider só
+            aparecem e só rodam neles.
+          </Text>
+          <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+            <Stack gap={6}>
+              {workspaceOptions.map((option) => (
+                <Checkbox
+                  key={option.value}
+                  label={option.label}
+                  checked={form.workspace_ids.includes(option.value)}
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked
+                    setForm((prev) => ({
+                      ...prev,
+                      workspace_ids: checked
+                        ? [...prev.workspace_ids, option.value]
+                        : prev.workspace_ids.filter((id) => id !== option.value),
+                    }))
+                  }}
+                />
+              ))}
+            </Stack>
+          </div>
+        </Stack>
         <Switch
           label="Provider ativo"
           checked={form.active}
