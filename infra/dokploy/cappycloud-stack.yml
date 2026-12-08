@@ -15,7 +15,9 @@
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    # Versão fixa: a tag pg16 troca o Debian/glibc e o pgvector sem aviso, e um
+    # redeploy reiniciava o banco com outra collation (08/12/2026).
+    image: pgvector/pgvector:1.0.0-pg16-trixie
     environment:
       POSTGRES_USER: cappy
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
