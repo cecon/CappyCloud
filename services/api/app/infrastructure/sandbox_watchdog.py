@@ -11,6 +11,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.infrastructure.git_credentials import with_git_credentials
 from app.infrastructure.orm_models import Repository, Sandbox, SandboxSyncQueue
 from app.infrastructure.orm_models_workspaces import Workspace
 from app.infrastructure.workspace_knowledge import OPERATION as BUILD_KNOWLEDGE
@@ -74,7 +75,8 @@ class SandboxWatchdog:
             await session.flush()
 
             try:
-                await self._execute(sandbox, item.operation, item.payload)
+                payload = await with_git_credentials(session, item.payload or {})
+                await self._execute(sandbox, item.operation, payload)
                 item.status = "done"
                 item.last_error = None
                 await self._sync_repo_state(session, item)

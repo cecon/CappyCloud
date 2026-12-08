@@ -187,3 +187,33 @@ class TestExecute:
             await watchdog._execute(sandbox, "update_git_auth", payload)
 
         mock_client.post.assert_called_once_with("http://localhost:8080/git-auth", json=payload)
+
+
+@pytest.mark.asyncio
+async def test_watchdog_sends_token_resolved_from_provider(
+    watchdog: SandboxWatchdog, session: AsyncMock
+) -> None:
+    """A fila guarda só o provider_id; o token vai ao sandbox sem ser gravado no item."""
+    item = _make_item()
+    item.payload = {"slug": "myrepo", "clone_url": "https://x", "provider_id": str(uuid.uuid4())}
+    stored = dict(item.payload)
+    sandbox = _make_sandbox()
+    session.get = AsyncMock(return_value=sandbox)
+    result = MagicMock()
+    result.scalars.return_value = [item]
+    session.execute = AsyncMock(return_value=result)
+    resolved = {"slug": "myrepo", "clone_url": "https://x", "token": "pat"}
+
+    with (
+        patch(
+            "app.infrastructure.sandbox_watchdog.with_git_credentials",
+            new=AsyncMock(return_value=resolved),
+        ),
+        patch.object(watchdog, "_execute", new=AsyncMock()) as mock_exec,
+        patch.object(watchdog, "_sync_repo_state", new=AsyncMock()),
+        patch.object(watchdog, "_sync_workspace_state", new=AsyncMock()),
+    ):
+        await watchdog._process_pending(session)
+
+    mock_exec.assert_called_once_with(sandbox, "clone_repo", resolved)
+    assert item.payload == stored
