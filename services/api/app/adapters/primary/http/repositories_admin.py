@@ -19,21 +19,6 @@ from app.schemas import RepositoryCreate, RepositoryOut
 router = APIRouter(prefix="/repositories", tags=["repositories"])
 
 
-async def _decrypt_provider_token(
-    session: AsyncSession, provider_id: uuid.UUID | None
-) -> tuple[str, str]:
-    """Devolve (token_em_claro, provider_type) ou ("", "") se sem provider/token."""
-    if not provider_id:
-        return "", ""
-    provider = await session.get(GitProvider, provider_id)
-    if not provider or not provider.token_encrypted:
-        return "", provider.provider_type if provider else ""
-    try:
-        return get_encryptor().decrypt(provider.token_encrypted), provider.provider_type
-    except Exception:
-        return "", provider.provider_type
-
-
 def _guess_provider_type(clone_url: str) -> str:
     """Heurística para deduzir provider_type a partir da URL."""
     u = (clone_url or "").lower()
@@ -97,18 +82,20 @@ async def _enqueue_clone(
     *,
     priority: int = 5,
 ) -> None:
-    """Enfileira clone_repo no sandbox_sync_queue com token (se houver provider)."""
+    """Enfileira clone_repo no sandbox_sync_queue.
+
+    Guarda só o ``provider_id``: o watchdog decifra o token na hora de chamar o
+    sandbox (ver ``app.infrastructure.git_credentials``).
+    """
     if not repo.sandbox_id:
         return
-    token, provider_type = await _decrypt_provider_token(session, repo.provider_id)
     payload: dict = {
         "slug": repo.slug,
         "clone_url": repo.clone_url,
         "default_branch": repo.default_branch,
     }
-    if token:
-        payload["token"] = token
-        payload["provider_type"] = provider_type
+    if repo.provider_id:
+        payload["provider_id"] = str(repo.provider_id)
     session.add(
         SandboxSyncQueue(
             id=uuid.uuid4(),

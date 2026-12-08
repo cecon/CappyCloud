@@ -24,7 +24,10 @@ async def _enqueue_git_auth_for_all_sandboxes(
     provider: GitProvider,
     plain_token: str,
 ) -> None:
-    """Enfileira update_git_auth no sandbox_sync_queue para todos os sandboxes ativos."""
+    """Enfileira update_git_auth para todos os sandboxes ativos.
+
+    A fila guarda só o ``provider_id``; o watchdog decifra o token na hora.
+    """
     if not plain_token:
         return
     rows = await session.execute(select(Sandbox).where(Sandbox.status == "active"))
@@ -36,8 +39,8 @@ async def _enqueue_git_auth_for_all_sandboxes(
                 sandbox_id=sb.id,
                 operation="update_git_auth",
                 payload={
+                    "provider_id": str(provider.id),
                     "provider_type": provider.provider_type,
-                    "token": plain_token,
                     "base_url": provider.base_url or "",
                 },
                 priority=1,

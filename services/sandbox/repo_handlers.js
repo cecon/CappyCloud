@@ -57,6 +57,52 @@ function configureInsteadOf(token, providerType, cloneUrl) {
   }
 }
 
+/**
+ * Avança o checkout do clone principal até o upstream depois do fetch.
+ *
+ * Os workspaces leem esse checkout (repos/<alias> é um link para /repos/<slug>);
+ * só o fetch deixava o agente lendo a versão do primeiro clone. Só avança em
+ * fast-forward e com a árvore limpa: nunca descarta alteração local.
+ * Usa a mesma trava por repositório do session_start.sh.
+ */
+async function fastForwardCheckout(repoPath, slug, { locksDir = '/repos/.locks' } = {}) {
+  const git = (...args) => execFileAsync('git', ['-C', repoPath, ...args], { timeout: 120_000 })
+  try {
+    await git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')
+  } catch {
+    return 'sem upstream'
+  }
+  const { stdout: dirty } = await git('status', '--porcelain', '--untracked-files=no')
+  if (String(dirty).trim()) return 'alterações locais, não avançou'
+  const merge = ['-C', repoPath, 'merge', '--ff-only', '-q', '@{u}']
+  try {
+    if (hasFlock()) {
+      fs.mkdirSync(locksDir, { recursive: true })
+      await execFileAsync('flock', ['-w', '600', path.join(locksDir, `${slug}.lock`), 'git', ...merge], { timeout: 660_000 })
+    } else {
+      await execFileAsync('git', merge, { timeout: 120_000 })
+    }
+  } catch (err) {
+    console.warn(`[session_server] fast-forward falhou ${slug}: ${redactCredentials(String(err.stderr || err.message))}`)
+    return 'não avançou'
+  }
+  const { stdout: head } = await git('rev-parse', '--short', 'HEAD')
+  return `checkout em ${String(head).trim()}`
+}
+
+let flockAvailable
+function hasFlock() {
+  if (flockAvailable === undefined) {
+    try {
+      execFileSync('sh', ['-c', 'command -v flock'], { stdio: 'ignore' })
+      flockAvailable = true
+    } catch {
+      flockAvailable = false
+    }
+  }
+  return flockAvailable
+}
+
 async function postClone(body, json, res, injectToken) {
   const { slug, clone_url, default_branch = 'main', token = '', provider_type = '' } = body
   if (!slug || !clone_url) {
@@ -79,7 +125,8 @@ async function postClone(body, json, res, injectToken) {
         'git', ['-C', repoPath, 'fetch', '--all', '--prune'],
         { env, timeout: 120_000 },
       )
-      console.log(`[session_server] fetched ${slug}`)
+      const ff = await fastForwardCheckout(repoPath, slug)
+      console.log(`[session_server] fetched ${slug} (${ff})`)
     } else {
       fs.mkdirSync(repoPath, { recursive: true })
       try {
@@ -244,4 +291,4 @@ async function tryHandle(req, res, { json, readBody, injectToken }) {
   return false
 }
 
-module.exports = { tryHandle }
+module.exports = { fastForwardCheckout, tryHandle }
