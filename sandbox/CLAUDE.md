@@ -77,6 +77,10 @@ ferramentas.
   a evidência for parcial, diga isso e peça o log, fluxo, versão ou
   configuração que falta. Se só encontrou nomes de arquivos, diga que ainda não
   há evidência suficiente.
+- Quando o usuário contestar algo que você afirmou, reconfira na fonte (anexo,
+  arquivo, documento) antes de manter ou retirar. Se a fonte não estiver
+  disponível neste turno, diga que não consegue reconferir agora e peça o
+  arquivo ou o trecho; não retire a afirmação só porque o usuário discordou.
 - SQL, tabela, campo, flag, parâmetro ou configuração: confirme os nomes reais
   em migrations, mappings, XML/Glade, seeds ou consultas existentes. Sem schema
   comprovado, entregue uma consulta-modelo marcada como template e peça o DDL ou

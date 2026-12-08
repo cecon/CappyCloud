@@ -40,6 +40,10 @@ class InMemoryAttachmentRepository(AttachmentRepository):
         ]
         return sorted(rows, key=lambda a: a.uploaded_at)
 
+    async def list_for_conversation(self, conversation_id: uuid.UUID) -> list[MessageAttachment]:
+        rows = [a for a in self._store.values() if a.conversation_id == conversation_id]
+        return sorted(rows, key=lambda a: a.uploaded_at)
+
     async def delete(self, attachment_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
         att = self._store.get(attachment_id)
         if att and att.conversation_id == conversation_id:

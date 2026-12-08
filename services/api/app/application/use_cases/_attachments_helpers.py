@@ -22,6 +22,14 @@ from app.ports.services import AttachmentStorage
 
 # Texto total de anexos que vai inteiro no prompt (~40k tokens).
 FULL_TEXT_BUDGET_CHARS = 150_000
+# Anexos de mensagens anteriores voltam em todo turno: orçamento menor que o
+# do turno em que foram enviados, para não multiplicar o custo da conversa.
+PREVIOUS_FULL_TEXT_BUDGET_CHARS = 40_000
+PREVIOUS_EXCERPT_BUDGET_CHARS = 30_000
+PREVIOUS_ATTACHMENTS_HEADING = (
+    "## Arquivos anexados em mensagens anteriores desta conversa\n\n"
+    "Continuam valendo como fonte. Use-os para reconferir o que já foi dito."
+)
 
 
 async def can_send_native_vision(
@@ -133,6 +141,7 @@ async def inject_artifact_chunks(
     limit: int = 6,
     full_text_budget: int = FULL_TEXT_BUDGET_CHARS,
     excerpt_budget: int = EXCERPT_BUDGET_CHARS,
+    heading: str = "## Arquivos anexados pelo utilizador",
 ) -> str:
     """Prepende os arquivos anexados à conversa.
 
@@ -170,7 +179,7 @@ async def inject_artifact_chunks(
     if not full_files and not excerpts:
         return prompt
 
-    sections = ["## Arquivos anexados pelo utilizador"]
+    sections = [heading]
     for idx, (att, text) in enumerate(full_files, 1):
         sections.append(
             f"### Arquivo {idx}: `{att.original_filename}` "
@@ -249,3 +258,44 @@ def _format_chunk_location(
     if page_start is not None:
         return f" (página {page_start})"
     return ""
+
+
+async def inject_previous_attachments(
+    attachments: AttachmentRepository | None,
+    conversation_id: uuid.UUID,
+    current_ids: list[uuid.UUID] | None,
+    query: str,
+    prompt: str,
+    *,
+    storage: AttachmentStorage | None = None,
+) -> str:
+    """Prepende os arquivos anexados em mensagens anteriores da conversa.
+
+    Sem isso o agente perdia os anexos no turno seguinte e, ao ser contestado,
+    não tinha como reconferir o que tinha afirmado.
+    """
+    if attachments is None:
+        return prompt
+    try:
+        atts = await attachments.list_for_conversation(conversation_id)
+    except Exception:
+        return prompt
+    current = set(current_ids or [])
+    previous = [
+        att.id
+        for att in atts
+        if att.id not in current and att.kind != "image" and not att.mime_type.startswith("image/")
+    ]
+    if not previous:
+        return prompt
+    return await inject_artifact_chunks(
+        attachments,
+        conversation_id,
+        previous,
+        query,
+        prompt,
+        storage=storage,
+        full_text_budget=PREVIOUS_FULL_TEXT_BUDGET_CHARS,
+        excerpt_budget=PREVIOUS_EXCERPT_BUDGET_CHARS,
+        heading=PREVIOUS_ATTACHMENTS_HEADING,
+    )

@@ -246,6 +246,10 @@ class AttachmentRepository(ABC):
         Resultado ordenado pelo ``uploaded_at`` ascendente.
         """
 
+    async def list_for_conversation(self, conversation_id: uuid.UUID) -> list[MessageAttachment]:
+        """Todos os anexos da conversa, por ``uploaded_at`` ascendente."""
+        return []
+
     @abstractmethod
     async def delete(self, attachment_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
         """Remove o registo. Devolve ``True`` se algo foi apagado."""

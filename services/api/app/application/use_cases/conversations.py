@@ -7,7 +7,6 @@ import json
 import uuid
 from collections.abc import AsyncGenerator, Generator
 
-from app.application.use_cases import _attachments_helpers as _att
 from app.application.use_cases._conversation_crud import (
     CreateConversation,
     ListConversations,
@@ -33,6 +32,7 @@ from app.application.use_cases._stream_message_support import (
     sse_comment,
     sse_payload,
 )
+from app.application.use_cases._turn_attachments import prepare_turn_attachments
 from app.application.use_cases.user_workspaces import EnsureUserRepositoryWorkspace
 from app.domain.entities import Conversation, Message, UserRole
 from app.domain.value_objects import validate_permission_mode
@@ -132,19 +132,17 @@ class StreamMessage:
             conv.ai_model_id = resolved_model_uuid
             should_update_conversation = True
 
-        if attachment_ids and not action_reply:
-            # Claude lê imagens direto; o catálogo não conhece os modelos do Claude CLI.
-            use_native = model_from_runtime or await self._can_send_native_vision(effective_model)
-            if use_native:
-                attachments_payload = await self._load_attachment_bytes(
-                    conversation_id, attachment_ids
-                )
-            else:
-                injected_prompt = await self._inject_attachments(
-                    conversation_id, attachment_ids, injected_prompt
-                )
-            injected_prompt = await self._inject_artifact_chunks(
-                conversation_id, attachment_ids, content, injected_prompt
+        if not action_reply:
+            injected_prompt, attachments_payload = await prepare_turn_attachments(
+                attachments=self._attachments,
+                storage=self._storage,
+                model_caps=self._model_caps,
+                conversation_id=conversation_id,
+                attachment_ids=attachment_ids,
+                content=content,
+                prompt=injected_prompt,
+                effective_model=effective_model,
+                model_from_runtime=model_from_runtime,
             )
 
         if not action_reply and not reconnecting_stream:
@@ -199,9 +197,6 @@ class StreamMessage:
         gen = self._agent.attach(str(conv_id), cursor)
         return self._stream_chunks(gen, conv_id, user_id, UserRole.USER, None, persist=False)
 
-    async def _can_send_native_vision(self, override_model: str | None) -> bool:
-        return await _att.can_send_native_vision(self._model_caps, override_model)
-
     async def _resolve_model(
         self,
         user_id: uuid.UUID,
@@ -213,35 +208,6 @@ class StreamMessage:
             return override_model
         return await self._model_access.resolve_model_for_user(
             user_id, user_role, override_model, ws_id
-        )
-
-    async def _load_attachment_bytes(
-        self, conversation_id: uuid.UUID, attachment_ids: list[uuid.UUID]
-    ) -> list[dict] | None:
-        return await _att.load_attachment_bytes(
-            self._attachments, self._storage, conversation_id, attachment_ids
-        )
-
-    async def _inject_attachments(
-        self,
-        conversation_id: uuid.UUID,
-        attachment_ids: list[uuid.UUID] | None,
-        prompt: str,
-    ) -> str:
-        return await _att.inject_attachments(
-            self._attachments, conversation_id, attachment_ids, prompt
-        )
-
-    async def _inject_artifact_chunks(
-        self,
-        conversation_id: uuid.UUID,
-        attachment_ids: list[uuid.UUID] | None,
-        query: str,
-        prompt: str,
-    ) -> str:
-        atts, storage = self._attachments, self._storage
-        return await _att.inject_artifact_chunks(
-            atts, conversation_id, attachment_ids, query, prompt, storage=storage
         )
 
     async def _ensure_repo_ids(self, conv: Conversation) -> None:
