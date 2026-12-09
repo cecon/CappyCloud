@@ -68,6 +68,14 @@ class SQLAlchemyAttachmentRepository(AttachmentRepository):
         )
         return [self._to_entity(row) for row in result.scalars().all()]
 
+    async def list_for_conversation(self, conversation_id: uuid.UUID) -> list[AttachEntity]:
+        result = await self._session.execute(
+            select(AttachORM)
+            .where(AttachORM.conversation_id == conversation_id)
+            .order_by(AttachORM.uploaded_at.asc())
+        )
+        return [self._to_entity(row) for row in result.scalars().all()]
+
     async def delete(self, attachment_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
         result = await self._session.execute(
             delete(AttachORM)
