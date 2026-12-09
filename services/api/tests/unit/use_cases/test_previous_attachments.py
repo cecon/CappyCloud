@@ -111,3 +111,50 @@ async def test_large_previous_attachment_goes_as_excerpts_within_budget() -> Non
     assert "Arquivos anexados em mensagens anteriores" in prompt
     assert "Vão só trechos" in prompt
     assert len(prompt) < 80_000
+
+
+async def _prepare_question(repo, storage, conv_id, question: str) -> str:
+    prompt, _ = await prepare_turn_attachments(
+        attachments=repo,
+        storage=storage,
+        model_caps=None,
+        conversation_id=conv_id,
+        attachment_ids=None,
+        content=question,
+        prompt=question,
+        effective_model=None,
+        model_from_runtime=False,
+    )
+    return prompt
+
+
+@pytest.mark.asyncio
+async def test_question_not_about_the_files_gets_only_their_names() -> None:
+    """Custo: o conteúdo não volta em toda pergunta da conversa."""
+    repo, storage, conv_id, _ = await _conversation_with_upload()
+    question = "E como fica a retenção de ISS para Cariacica?"
+
+    prompt = await _prepare_question(repo, storage, conv_id, question)
+
+    assert "`unico.xml`" in prompt
+    assert "<cpfcnpj>" not in prompt
+    assert "a pergunta não fala deles" in prompt
+    assert prompt.endswith(question)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Aonde voce viu o CNPJ 00000000000191?",
+        "Confere de novo no XML",
+        "olha o anexo que mandei",
+        "tem certeza? no unico não tem isso",
+    ],
+)
+@pytest.mark.asyncio
+async def test_question_about_the_files_brings_their_content(question: str) -> None:
+    repo, storage, conv_id, _ = await _conversation_with_upload()
+
+    prompt = await _prepare_question(repo, storage, conv_id, question)
+
+    assert "<cpfcnpj>00000000000191</cpfcnpj>" in prompt

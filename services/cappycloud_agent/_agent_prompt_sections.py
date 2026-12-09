@@ -7,14 +7,19 @@ from urllib.parse import quote
 
 # O código mostra o que o sistema faz; a regra fiscal (nota técnica, leiaute,
 # cálculo do portal) costuma estar só no TDN, na central TOTVS ou na norma.
+# A busca entra quando o código não explica a regra: buscar sempre (04/12)
+# somou ~2 passos por pergunta e ~40% no custo sem mudar as respostas simples.
 _FISCAL_WEB_RULE = (
     "\n### Pesquisa na web em pergunta fiscal\n"
     "Em pergunta fiscal ou de documento eletrônico (rejeição, divergência de valor, "
     "nota técnica, leiaute, cálculo de tributo, IBS/CBS, regra de município ou "
     "portal), pesquise na web (WebSearch) o TDN, a central de atendimento da TOTVS "
-    "e a norma oficial antes da resposta final, mesmo que o código pareça bastar. "
-    "Abra as páginas relevantes (WebFetch ou `webread <url>`) e cite título e URL. "
-    "Isso complementa o código e o Confluence, não os substitui. Nunca termine em "
+    "e a norma oficial quando o código não mostrar a regra que explica o caso: o "
+    "significado de uma rejeição, o que a nota técnica ou o leiaute exige, como o "
+    "portal ou o município calcula. Se o código e os anexos já explicam o caso com "
+    "evidência, responda sem pesquisar. Faça uma busca focada, abra só as páginas "
+    "mais relevantes (WebFetch ou `webread <url>`) e cite título e URL. Isso "
+    "complementa o código e o Confluence, não os substitui. Nunca termine em "
     '"faltam dados" ou numa suspeita sem fonte sem ter feito essa busca.'
 )
 
