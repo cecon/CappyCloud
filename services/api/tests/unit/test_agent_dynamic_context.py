@@ -95,8 +95,8 @@ def test_session_tools_only_enable_confluence_for_configured_repos() -> None:
     assert "/confluence/search?base_url=https%3A%2F%2Fdocs.example.com%2Fwiki" in with_docs
 
 
-def test_fiscal_questions_always_search_the_web_with_or_without_confluence() -> None:
-    """Pergunta fiscal busca TDN/central TOTVS mesmo quando o código parece bastar."""
+def test_fiscal_questions_search_the_web_when_code_lacks_the_rule() -> None:
+    """Pergunta fiscal busca TDN/central TOTVS quando o código não explica a regra."""
     for repos in (
         [{"slug": "api"}],
         [{"slug": "api", "confluence_url": "https://docs.example.com/wiki"}],
@@ -104,7 +104,8 @@ def test_fiscal_questions_always_search_the_web_with_or_without_confluence() -> 
         rendered = render_session_tools("http://sandbox:8080", repos)
         assert "### Pesquisa na web em pergunta fiscal" in rendered
         assert "TDN" in rendered
-        assert "mesmo que o código pareça bastar" in rendered
+        assert "quando o código não mostrar a regra" in rendered
+        assert "responda sem pesquisar" in rendered
 
 
 # --- confluence_space propagation -----------------------------------------
