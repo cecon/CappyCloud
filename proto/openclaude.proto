@@ -105,6 +105,7 @@ message FinalResponse {
   uint32 completion_tokens = 3;
   uint32 cache_read_tokens  = 4; // parte de prompt_tokens lida do cache (0 = não informado)
   uint32 cache_write_tokens = 5; // parte de prompt_tokens gravada no cache
+  double cost_usd = 6;           // custo informado pelo provedor (0 = não informado)
 }
 
 message ErrorResponse {

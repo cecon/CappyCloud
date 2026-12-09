@@ -256,6 +256,10 @@ def done_event(
         value = int(getattr(done, field, 0) or 0)
         if value > 0:
             payload[field] = value
+    # Custo que o provedor devolveu em cada chamada (ex.: proxy Lynn), somado no sandbox.
+    cost = float(getattr(done, "cost_usd", 0) or 0)
+    if cost > 0:
+        payload["cost_usd"] = round(cost, 6)
     if final_model != model:
         payload["fallback"] = {
             "selected_model": model,

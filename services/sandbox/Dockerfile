@@ -169,6 +169,7 @@ COPY services/sandbox/patch_openclaude_long_lines.js /patch_openclaude_long_line
 COPY services/sandbox/patch_openclaude_cache_usage.js /patch_openclaude_cache_usage.js
 COPY services/sandbox/patch_openclaude_usage_log.js /patch_openclaude_usage_log.js
 COPY services/sandbox/patch_openclaude_cache_control.js /patch_openclaude_cache_control.js
+COPY services/sandbox/patch_openclaude_shim_usage.js /patch_openclaude_shim_usage.js
 COPY services/sandbox/patch_openclaude_provider_scope.js /patch_openclaude_provider_scope.js
 COPY services/sandbox/session_start.sh /session_start.sh
 COPY services/sandbox/session_server.js /session_server.js
