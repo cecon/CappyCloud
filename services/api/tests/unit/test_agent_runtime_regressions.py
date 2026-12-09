@@ -277,3 +277,22 @@ def test_done_event_forwards_cache_tokens_when_runtime_reports_them() -> None:
     # Sem os campos (proto antigo) ou zerados: o custo continua a preço cheio.
     assert "cache_read_tokens" not in done()
     assert "cache_write_tokens" not in done(cache_read_tokens=0, cache_write_tokens=0)
+
+
+def test_done_event_forwards_provider_cost_when_sandbox_reports_it() -> None:
+    """Proxy Lynn devolve o custo de cada chamada; o sandbox soma e manda no done."""
+
+    def done(**extra: float) -> dict:
+        msg = types.SimpleNamespace(
+            done=types.SimpleNamespace(
+                full_text="", prompt_tokens=761003, completion_tokens=10369, **extra
+            )
+        )
+        return _grpc_event_handlers.done_event(
+            msg, session_id="s", model="claude-opus-5-5", wd="/w", streamed_text=True
+        )[1]
+
+    assert done(cost_usd=1.7594123)["cost_usd"] == 1.759412
+    # Proto antigo ou provedor sem custo: a Cappy calcula pelo catálogo.
+    assert "cost_usd" not in done()
+    assert "cost_usd" not in done(cost_usd=0.0)

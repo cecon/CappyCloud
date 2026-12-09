@@ -284,6 +284,8 @@ PATCH_EOF
     node /patch_openclaude_usage_log.js "$_GRPC_TS" || true
     # Claude atrás de proxy OpenAI (Lynn): marca cache_control para ligar o cache.
     node /patch_openclaude_cache_control.js "$_GRPC_TS" || true
+    # Soma uso e custo de todas as chamadas do shim no done (depois do cache usage).
+    node /patch_openclaude_shim_usage.js "$_GRPC_TS" || true
     # Provedor por conversa: as variáveis de provedor de cada stream ficam num
     # escopo próprio (conversas simultâneas trocavam a chave uma da outra).
     node /patch_openclaude_provider_scope.js "$_GRPC_TS" || true
