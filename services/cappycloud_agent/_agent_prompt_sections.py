@@ -274,8 +274,13 @@ def render_session_tools(
             "Não consulte `/confluence/*` nesta execução. Quando uma skill pedir, ou "
             "quando a pergunta precisar de documentação externa (manual, leiaute, "
             "TDN, legislação) que o código e as MCPs não trazem, busque na web "
-            "(WebSearch) e abra as páginas (WebFetch ou `webread <url>`). Não "
-            "responda só que falta Confluence sem ter tentado a web."
+            "(WebSearch) e abra as páginas (WebFetch ou `webread <url>`). "
+            "Regra obrigatória: antes de responder que não consultou ou não achou "
+            "manual, leiaute, TDN ou documentação oficial, faça pelo menos uma "
+            "WebSearch focada no assunto (evento/rotina/termo + TOTVS TDN ou fonte "
+            "oficial) e abra o resultado mais aderente. Só liste a documentação como "
+            "limitação se a busca não trouxer nada aplicável, e diga o que buscou. "
+            "Não cite a falta de Confluence como motivo."
         )
     parts.append(_FISCAL_WEB_RULE)
     return "\n".join(parts)
