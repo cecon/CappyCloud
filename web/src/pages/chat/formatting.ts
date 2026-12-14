@@ -1,4 +1,4 @@
-import type { Conversation } from '../../api'
+import type { Conversation, ConversationUsage } from '../../api'
 import type { ThoughtStep } from '../../components/ThinkingStream'
 import {
   HEAVY_TURN_COST_THRESHOLD_USD,
@@ -152,4 +152,19 @@ const LONG_LINE_CHARS = 90
 
 export function hasLongLine(text: string): boolean {
   return text.split(/\r?\n/).some((line) => line.length > LONG_LINE_CHARS)
+}
+
+const COST_LEVEL_LABEL: Record<string, string> = {
+  low: 'abaixo da média',
+  medium: 'perto da média',
+  high: 'acima da média',
+  alert: 'bem acima da média',
+}
+
+/** Dica da pílula de custo: totais e comparação com a média do workspace. */
+export function costPillTitle(convUsage: ConversationUsage): string {
+  const totals = `Total da conversa: ${convUsage.total_prompt_tokens} in + ${convUsage.total_completion_tokens} out`
+  const level = convUsage.cost_level
+  if (!level || !convUsage.average_cost_usd) return totals
+  return `${totals}. Custo ${COST_LEVEL_LABEL[level]} do workspace (${formatCostUsd(convUsage.average_cost_usd)} por conversa nos últimos 30 dias).`
 }

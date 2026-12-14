@@ -25,6 +25,10 @@ export interface ConversationUsage {
   total_prompt_tokens: number
   total_completion_tokens: number
   total_cost_usd: number
+  /** Custo médio por conversa no workspace (30 dias). */
+  average_cost_usd?: number | null
+  /** Faixa desta conversa contra a média: verde, amarelo, vermelho ou aviso. */
+  cost_level?: 'low' | 'medium' | 'high' | 'alert' | null
 }
 
 export interface DoneEvent {
