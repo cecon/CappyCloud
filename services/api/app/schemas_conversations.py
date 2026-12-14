@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -132,6 +133,9 @@ class ConversationUsage(BaseModel):
     total_prompt_tokens: int = 0
     total_completion_tokens: int = 0
     total_cost_usd: float = 0.0
+    # Custo médio por conversa no workspace (30 dias) e a faixa desta conversa.
+    average_cost_usd: float | None = None
+    cost_level: Literal["low", "medium", "high", "alert"] | None = None
 
 
 class SendMessageBody(BaseModel):

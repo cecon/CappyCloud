@@ -10,6 +10,10 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.primary.http.conversation_cost_level import (
+    average_conversation_cost,
+    cost_level,
+)
 from app.adapters.primary.http.conversation_create_helpers import (
     conversation_out,
     create_workspace_conversation,
@@ -184,15 +188,20 @@ async def get_conversation_usage(
     conversation_id: uuid.UUID,
     current: Annotated[User, Depends(get_authenticated_user)],
     uc: Annotated[ListMessages, Depends(get_list_msgs_uc)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> ConversationUsage:
     try:
         msgs = await uc.execute(conversation_id, current.id)
     except LookupError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    total_cost = round(sum(float(m.cost_usd) for m in msgs), 6)
+    average = await average_conversation_cost(session, conversation_id)
     return ConversationUsage(
         total_prompt_tokens=sum(m.prompt_tokens for m in msgs),
         total_completion_tokens=sum(m.completion_tokens for m in msgs),
-        total_cost_usd=round(sum(float(m.cost_usd) for m in msgs), 6),
+        total_cost_usd=total_cost,
+        average_cost_usd=round(average, 6) if average else None,
+        cost_level=cost_level(total_cost, average),
     )
 
 

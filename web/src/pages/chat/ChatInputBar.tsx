@@ -7,7 +7,7 @@ import { ExecutionProfileControl, PermissionModeControl } from './AgentControls'
 import { isSendableTrayItem } from './attachments'
 import { ATTACHMENT_ACCEPT } from './constants'
 import type { SlashCommandsState } from './useSlashCommands'
-import { UsagePills } from './UsagePills'
+import { CostAlert, UsagePills } from './UsagePills'
 
 type ChatInputBarProps = Pick<
   ActiveChatProps,
@@ -51,6 +51,7 @@ export function ChatInputBar({
         }}
       >
         <div className={styles.chatInputBarShell}>
+          <CostAlert convUsage={convUsage} />
           <AttachmentTray
             items={trayItems}
             token={token}
