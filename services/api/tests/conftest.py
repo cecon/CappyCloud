@@ -59,6 +59,12 @@ from .fakes_sandbox import (  # noqa: F401
     InMemorySandboxSkillRepository,
     InMemoryUserMcpServerRepository,
 )
+
+# Fakes da API pública de uso (tokens de leitura e uso por ticket).
+from .fakes_usage_api import (  # noqa: F401
+    InMemoryApiReadTokenRepository,
+    InMemoryTicketUsageRepository,
+)
 from .fakes_workspace_admin import InMemoryWorkspaceAdminRepository
 
 # Fakes de workspaces por usuário (``fakes_workspaces.py``).
