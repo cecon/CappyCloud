@@ -30,7 +30,7 @@ Os ids dos workspaces aparecem em Admin → Relatórios (filtro de workspace) ou
 ## 2. Endpoint
 
 ```
-GET <endereço do CappyCloud>/api/public/usage/tickets
+GET https://cappy.cappyfy.com/api/public/usage/tickets
 Authorization: Bearer cappy_read_...
 ```
 
@@ -81,7 +81,7 @@ import os
 
 import requests
 
-BASE = "https://<endereço do CappyCloud>/api/public/usage/tickets"
+BASE = "https://cappy.cappyfy.com/api/public/usage/tickets"
 HEADERS = {"Authorization": f"Bearer {os.environ['CAPPY_READ_TOKEN']}"}
 
 
@@ -126,7 +126,7 @@ df = pd.read_csv(io.BytesIO(resp.content), sep=";", encoding="utf-8-sig",
 ## 4. Power BI
 
 1. **Obter dados → Web → Avançado.**
-2. Partes da URL: `https://<endereço do CappyCloud>/api/public/usage/tickets?format=csv&from=2026-11-01&to=2026-11-30`
+2. Partes da URL: `https://cappy.cappyfy.com/api/public/usage/tickets?format=csv&from=2026-11-01&to=2026-11-30`
 3. Em **Parâmetros de cabeçalho de solicitação HTTP**: nome `Authorization`,
    valor `Bearer cappy_read_...`.
 4. Autenticação: **Anônimo** (o token vai no cabeçalho).
