@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from app.adapters.primary.http import admin_ai_catalog as admin_ai_catalog_router
+from app.adapters.primary.http import admin_api_tokens as admin_api_tokens_router
 from app.adapters.primary.http import admin_conversation_timeline as admin_conv_timeline_router
 from app.adapters.primary.http import admin_conversations as admin_conversations_router
 from app.adapters.primary.http import admin_dashboard as admin_dashboard_router
@@ -46,6 +47,7 @@ from app.adapters.primary.http import environments as env_router
 from app.adapters.primary.http import git_providers as git_providers_router
 from app.adapters.primary.http import mcp_oauth as mcp_oauth_router
 from app.adapters.primary.http import project_suggestions as project_suggestions_router
+from app.adapters.primary.http import public_usage as public_usage_router
 from app.adapters.primary.http import repositories_admin as repos_admin_router
 from app.adapters.primary.http import repository_mcp as repository_mcp_router
 from app.adapters.primary.http import routines as routines_router
@@ -206,6 +208,8 @@ app.add_middleware(
 app.include_router(auth_router.router, prefix="/api")
 app.include_router(admin_dashboard_router.router, prefix="/api")
 app.include_router(admin_reports_router.router, prefix="/api")
+app.include_router(admin_api_tokens_router.router, prefix="/api")
+app.include_router(public_usage_router.router, prefix="/api")
 app.include_router(admin_conversations_router.router, prefix="/api")
 app.include_router(admin_conv_timeline_router.router, prefix="/api")
 app.include_router(admin_users_router.router, prefix="/api")
