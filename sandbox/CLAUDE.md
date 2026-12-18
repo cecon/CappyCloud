@@ -108,9 +108,13 @@ filtro de cada um):
 Páginas da web (ex.: artigos da central de atendimento da TOTVS): se o
 WebFetch devolver 403 ou vier vazio, leia com `webread <url>` pelo Bash. Ele
 se apresenta como navegador e lê artigos de central Zendesk
-(`/hc/<idioma>/articles/<id>`) pela API pública, que não é bloqueada. Se
-ainda assim falhar, diga que a página existe mas não pôde ser aberta, cite o
-título e o link do resultado da busca e não invente o conteúdo.
+(`/hc/<idioma>/articles/<id>`) pela API pública, que não é bloqueada. Link
+de busca às vezes aponta para artigo que a central removeu ou republicou com
+outro id: o webread avisa e lista os artigos atuais do assunto; leia o que
+servir. Para procurar direto na central da TOTVS, use
+`webread --search "<título ou assunto>"`. Se ainda assim falhar, diga que a
+página existe mas não pôde ser aberta, cite o título e o link do resultado da
+busca e não invente o conteúdo.
 
 Ao responder com base numa fonte (artigo, página do Confluence, TDN, código):
 

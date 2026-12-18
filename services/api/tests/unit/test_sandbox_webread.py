@@ -82,3 +82,65 @@ def test_corta_texto_longo_e_avisa_erro_http(
     monkeypatch.setattr(webread, "read", forbidden)
     assert webread.main(["https://a"]) == 1
     assert "HTTP 403" in capsys.readouterr().err
+
+
+def _not_found(url: str) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(url, 404, "Not Found", None, None)  # type: ignore[arg-type]
+
+
+def test_artigo_removido_lista_os_atuais_pelo_assunto_do_link(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+
+    def fake_get(url: str) -> tuple[str, str]:
+        calls.append(url)
+        if "/articles/37280831407511.json" in url:
+            raise _not_found(url)
+        result = {
+            "title": "TSS - NFSE - Falha de Schema",
+            "html_url": "https://c/hc/pt-br/articles/9",
+        }
+        return url, json.dumps({"results": [result]})
+
+    monkeypatch.setattr(webread, "_get", fake_get)
+
+    text = webread.read(ARTICLE)
+
+    assert "o artigo 37280831407511 não existe mais" in text
+    assert "query=Cross%20Segmentos%20TSS%20NFSE%20Falha%20de%20Schema" in calls[1]
+    assert "&locale=pt-br" in calls[1]
+    assert "- TSS - NFSE - Falha de Schema\n  https://c/hc/pt-br/articles/9" in text
+
+
+def test_artigo_removido_sem_assunto_no_link_orienta_a_busca(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fake_get(url: str) -> tuple[str, str]:
+        raise _not_found(url)
+
+    monkeypatch.setattr(webread, "_get", fake_get)
+
+    url = "https://centraldeatendimento.totvs.com/hc/pt-br/articles/12452375321239"
+    assert webread.main([url]) == 1
+    err = capsys.readouterr().err
+    assert "o artigo 12452375321239 não existe mais" in err
+    assert 'webread --search "<título>"' in err
+
+
+def test_busca_direta_na_central(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[str] = []
+
+    def fake_get(url: str) -> tuple[str, str]:
+        calls.append(url)
+        return url, json.dumps({"results": []})
+
+    monkeypatch.setattr(webread, "_get", fake_get)
+
+    assert webread.main(["--search", "E110", "zerado"]) == 0
+    assert calls[0].startswith(
+        "https://centraldeatendimento.totvs.com/api/v2/help_center/articles/search.json?query=E110%20zerado"
+    )
+    assert 'Nenhum artigo encontrado para "E110 zerado"' in capsys.readouterr().out
