@@ -58,6 +58,18 @@ function resolveSafeFileInWorktree(worktreeRaw, relPath) {
   return full
 }
 
+// Anexo da conversa gravado na raiz da sessão, em anexos/<nome>, para o agente
+// procurar nele com Grep/Read. Só a raiz da sessão (nunca repo do workspace) e
+// só o nome do arquivo, sem subpastas.
+function attachmentPathInSession(worktreeRaw, filename) {
+  const root = resolveSafeWorktree(worktreeRaw)
+  const name = path.basename(String(filename || '').replace(/\\/g, '/'))
+  if (!name || name === '.' || name === '..' || name.startsWith('.')) {
+    throw new Error('filename inválido')
+  }
+  return path.join(root, 'anexos', name)
+}
+
 async function resolveBaseRef(worktreePath, baseBranch) {
   const candidates = [
     `refs/remotes/origin/${baseBranch}`,
@@ -223,7 +235,25 @@ async function tryHandle(req, res, { json, readBody }) {
     return true
   }
 
+  if (pathname === '/worktree/write-attachment') {
+    try {
+      const body = await readBody(req)
+      const full = attachmentPathInSession(body.worktree_path, body.filename)
+      fs.mkdirSync(path.dirname(full), { recursive: true })
+      fs.writeFileSync(full, Buffer.from(String(body.content_base64 || ''), 'base64'))
+      await json(res, 200, { path: full })
+    } catch (err) {
+      await json(res, 400, { error: 'Não foi possível gravar o anexo', detail: err.message })
+    }
+    return true
+  }
+
   return false
 }
 
-module.exports = { tryHandle, resolveReadableWorktree, resolveSafeFileInWorktree }
+module.exports = {
+  tryHandle,
+  resolveReadableWorktree,
+  resolveSafeFileInWorktree,
+  attachmentPathInSession,
+}

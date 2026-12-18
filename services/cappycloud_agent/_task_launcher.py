@@ -21,6 +21,7 @@ from ._memory_capture import memory_capture_for
 from ._task_runner import TaskRunner
 from ._workspace_paths import workspace_root_of
 from ._task_context import prepare_turn_prompt
+from ._session_files import save_session_files, session_files_section, split_session_files
 
 log = logging.getLogger(__name__)
 
@@ -118,6 +119,13 @@ async def launch_runner(
     if prepared is None:
         return
     prompt = prepared
+    # Anexos que não são imagem vão inteiros para a pasta da sessão; o modelo
+    # recebe só as imagens.
+    attachments, session_files = split_session_files(attachments)
+    saved_files = await save_session_files(
+        sandbox_session_url, session_root or sandbox.session_root, session_files
+    )
+    prompt = session_files_section(saved_files) + prompt
 
     effective_model = override_model or dispatcher._model
     resolved_permission_mode = sanitize_permission_mode(permission_mode)

@@ -158,3 +158,29 @@ async def test_question_about_the_files_brings_their_content(question: str) -> N
     prompt = await _prepare_question(repo, storage, conv_id, question)
 
     assert "<cpfcnpj>00000000000191</cpfcnpj>" in prompt
+
+
+@pytest.mark.asyncio
+async def test_anexo_que_nao_e_imagem_vai_inteiro_para_a_sessao() -> None:
+    repo, storage, conv_id, att_id = await _conversation_with_upload()
+
+    _, payload = await prepare_turn_attachments(
+        attachments=repo,
+        storage=storage,
+        model_caps=None,
+        conversation_id=conv_id,
+        attachment_ids=[att_id],
+        content=QUESTION,
+        prompt=QUESTION,
+        effective_model=None,
+        model_from_runtime=True,
+    )
+
+    assert payload == [
+        {
+            "mime_type": "application/xml",
+            "data": UNICO,
+            "original_filename": "unico.xml",
+            "save_to_session": True,
+        }
+    ]

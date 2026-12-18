@@ -80,6 +80,42 @@ async def _with_previous_attachments(
     )
 
 
+async def _session_files(
+    attachments: AttachmentRepository | None,
+    storage: AttachmentStorage | None,
+    conversation_id: uuid.UUID,
+    attachment_ids: list[uuid.UUID],
+) -> list[dict]:
+    """Anexos que não são imagem, inteiros, para o pipeline gravar na sessão.
+
+    O prompt leva só parte dos arquivos grandes; com o arquivo na pasta da
+    sessão o agente procura nele o que faltou (``save_to_session``).
+    """
+    if attachments is None or storage is None:
+        return []
+    try:
+        atts = await attachments.list_by_ids(attachment_ids, conversation_id)
+    except Exception:
+        return []
+    files: list[dict] = []
+    for att in atts:
+        if att.kind == "image" or att.mime_type.lower().startswith("image/"):
+            continue
+        try:
+            data = await storage.read(att.storage_path)
+        except Exception:
+            continue
+        files.append(
+            {
+                "mime_type": att.mime_type,
+                "data": data,
+                "original_filename": att.original_filename,
+                "save_to_session": True,
+            }
+        )
+    return files
+
+
 async def prepare_turn_attachments(
     *,
     attachments: AttachmentRepository | None,
@@ -92,7 +128,11 @@ async def prepare_turn_attachments(
     effective_model: str | None,
     model_from_runtime: bool,
 ) -> tuple[str, list[dict] | None]:
-    """Devolve (prompt com os anexos, imagens nativas para o modelo ou ``None``)."""
+    """Devolve (prompt com os anexos, payload para o pipeline ou ``None``).
+
+    O payload leva as imagens nativas para o modelo e os outros anexos inteiros
+    (``save_to_session``), que o pipeline grava na pasta da sessão.
+    """
     payload: list[dict] | None = None
     if attachment_ids:
         # Claude lê imagens direto; o catálogo não conhece os modelos do Claude CLI.
@@ -110,6 +150,8 @@ async def prepare_turn_attachments(
         prompt = await _att.inject_artifact_chunks(
             attachments, conversation_id, attachment_ids, content, prompt, storage=storage
         )
+        files = await _session_files(attachments, storage, conversation_id, attachment_ids)
+        payload = [*(payload or []), *files] or None
     # O Claude CLI retoma a sessão e já tem os anexos anteriores no histórico.
     if not model_from_runtime:
         prompt = await _with_previous_attachments(

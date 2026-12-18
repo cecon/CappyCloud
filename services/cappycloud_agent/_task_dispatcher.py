@@ -8,6 +8,7 @@ import uuid
 
 import asyncpg
 
+from ._session_files import split_session_files
 from ._db_pool import create_pool, retry_read
 from ._environment_manager import EnvironmentManager
 from ._orphan_recovery import reconnect_orphaned_tasks
@@ -161,6 +162,9 @@ class TaskDispatcher:
         """Envia nova mensagem numa task running (nova turn)."""
         runner = self._runners.get(task_id)
         if runner and runner.is_alive() and not runner.pending_action:
+            # Nova turn na mesma task: só imagens vão ao modelo; os arquivos
+            # já chegaram no prompt em trechos.
+            attachments, _ = split_session_files(attachments)
             await runner.send_message(message, attachments=attachments)
             return True
         return False
