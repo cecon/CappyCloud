@@ -160,7 +160,7 @@ def largest_pdf_image(content: bytes) -> PdfPageImage | None:
                     continue
                 mime = _IMAGE_MIME_BY_EXT.get(PurePath(image.name.lower()).suffix)
                 data = image.data
-                if mime is None:
+                if mime is None or not data:
                     buffer = io.BytesIO()
                     pil.convert("RGB").save(buffer, format="PNG")
                     data, mime = buffer.getvalue(), "image/png"
