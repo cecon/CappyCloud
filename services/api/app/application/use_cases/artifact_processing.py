@@ -56,6 +56,16 @@ class ArtifactProcessingError(ValueError):
     """Falha de extração ou tipo de arquivo não suportado."""
 
 
+class NoExtractableTextError(ArtifactProcessingError):
+    """O arquivo abriu, mas não tem texto (ex.: PDF escaneado, só imagem)."""
+
+
+@dataclass(frozen=True)
+class PdfPageImage:
+    content: bytes
+    mime_type: str
+
+
 @dataclass(frozen=True)
 class ArtifactProcessingResult:
     kind: str
@@ -121,8 +131,43 @@ def process_artifact(
             source_kind=kind,
         )
     if not chunks:
-        raise ArtifactProcessingError("Não foi possível extrair texto pesquisável do arquivo.")
+        raise NoExtractableTextError("Não foi possível extrair texto pesquisável do arquivo.")
     return ArtifactProcessingResult(kind=kind, chunks=chunks)
+
+
+_IMAGE_MIME_BY_EXT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+
+
+def largest_pdf_image(content: bytes) -> PdfPageImage | None:
+    """A maior imagem embutida num PDF, em PNG ou JPEG; ``None`` se não houver.
+
+    Serve para PDF escaneado ou "print salvo como PDF": sem texto, o que
+    importa para o agente é a imagem, que segue o caminho de um print.
+    """
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(content))
+        best: PdfPageImage | None = None
+        best_pixels = 0
+        for page in reader.pages:
+            for image in page.images:
+                pil = image.image
+                if pil is None:
+                    continue
+                pixels = pil.width * pil.height
+                if pixels <= best_pixels:
+                    continue
+                mime = _IMAGE_MIME_BY_EXT.get(PurePath(image.name.lower()).suffix)
+                data = image.data
+                if mime is None or not data:
+                    buffer = io.BytesIO()
+                    pil.convert("RGB").save(buffer, format="PNG")
+                    data, mime = buffer.getvalue(), "image/png"
+                best, best_pixels = PdfPageImage(content=data, mime_type=mime), pixels
+        return best
+    except Exception:
+        return None
 
 
 def extract_artifact_text(filename: str, mime_type: str, content: bytes) -> str:

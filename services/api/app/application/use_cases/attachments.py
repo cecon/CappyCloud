@@ -6,7 +6,9 @@ import uuid
 
 from app.application.use_cases.artifact_processing import (
     ArtifactProcessingError,
+    NoExtractableTextError,
     detect_artifact_kind,
+    largest_pdf_image,
     process_artifact,
 )
 from app.domain.entities import MessageAttachment
@@ -55,6 +57,7 @@ class UploadAttachment:
         image_max_bytes: int,
     ) -> MessageAttachment:
         kind = detect_artifact_kind(original_filename, mime_type)
+        stored_filename = original_filename
         if len(content) == 0:
             raise ValueError("Ficheiro vazio.")
         effective_max = image_max_bytes if kind == "image" else max_bytes
@@ -70,6 +73,7 @@ class UploadAttachment:
 
         attachment_id = uuid.uuid4()
         chunks = []
+        vision_hint = f"Imagem anexada na conversa '{conv.title}'."
         if kind != "image":
             try:
                 processed = process_artifact(
@@ -79,13 +83,26 @@ class UploadAttachment:
                     mime_type=mime_type,
                     content=content,
                 )
+                chunks = processed.chunks
+            except NoExtractableTextError as exc:
+                # PDF escaneado ou print salvo como PDF: sem texto, mas com a
+                # imagem. Segue como um print, com a imagem de dentro do PDF.
+                image = largest_pdf_image(content) if kind == "pdf" else None
+                if image is None or len(image.content) > image_max_bytes:
+                    raise ValueError(str(exc)) from exc
+                kind, mime_type, content = "image", image.mime_type, image.content
+                extension = ".png" if mime_type == "image/png" else ".jpg"
+                stored_filename = f"{original_filename.rsplit('.', 1)[0]}{extension}"
+                vision_hint = (
+                    f"Imagem tirada do PDF '{original_filename}' (sem texto) "
+                    f"anexado na conversa '{conv.title}'."
+                )
             except ArtifactProcessingError as exc:
                 raise ValueError(str(exc)) from exc
-            chunks = processed.chunks
 
         storage_path = await self._storage.save(
             conversation_id=str(conversation_id),
-            filename=original_filename,
+            filename=stored_filename,
             content=content,
         )
 
@@ -114,7 +131,7 @@ class UploadAttachment:
         description, model_used = await self._vision.describe(
             mime_type=mime_type,
             content=content,
-            hint=f"Imagem anexada na conversa '{conv.title}'.",
+            hint=vision_hint,
         )
         await self._attachments.update_description(attach.id, description, model_used)
         await self._attachments.update_processing(
