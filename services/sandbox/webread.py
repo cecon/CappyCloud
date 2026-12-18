@@ -30,6 +30,10 @@ import urllib.request
 from html.parser import HTMLParser
 from urllib.parse import quote, urlsplit
 
+# Tupla nomeada: o ruff (alvo py314) tiraria os parênteses de um except com
+# vários tipos, e o sandbox roda Python 3.11, que não aceita essa sintaxe.
+_NOT_ZENDESK_ERRORS = (urllib.error.URLError, KeyError, ValueError)
+
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/140.0 Safari/537.36"
@@ -147,7 +151,7 @@ def read(url: str) -> str:
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 return _gone_article_message(url)
-        except urllib.error.URLError, KeyError, ValueError:
+        except _NOT_ZENDESK_ERRORS:
             pass  # não é Zendesk de verdade (ou a API caiu): lê a página normal
     final_url, body = _get(url)
     text = body if body.lstrip().startswith(("{", "[")) else html_to_text(body)
