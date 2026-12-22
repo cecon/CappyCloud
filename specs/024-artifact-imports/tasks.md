@@ -6,5 +6,5 @@
 - [x] T004 [US1][US2][US3] API: use cases (config, prévia, apply, descarte, painel) + testes unitários.
 - [x] T005 [US1][US2][US3] API: router, limite de tamanho, registro no `main.py` + testes de rota (403, 413, repo fora do workspace) e contrato do store.
 - [x] T006 [US1][US2][US3] Web: cliente da API, `WorkspaceArtifactsModal`, ação na tabela, nginx.
-- [ ] T007 Gates e revisão no Docker local (esperar OK do Eduardo).
-- [ ] T008 PR verde.
+- [x] T007 Gates e revisão no Docker local (esperar OK do Eduardo).
+- [x] T008 PR verde.
