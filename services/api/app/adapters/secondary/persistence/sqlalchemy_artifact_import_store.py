@@ -7,10 +7,10 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infrastructure.git_credentials import provider_token
 from app.infrastructure.orm_models import Repository, Sandbox
 from app.infrastructure.orm_models_artifact_imports import ArtifactImport
 from app.infrastructure.orm_models_workspaces import Workspace, WorkspaceRepository
-from app.infrastructure.git_credentials import provider_token
 from app.infrastructure.repository_sync import enqueue_clone
 from app.ports.artifact_imports import (
     ArtifactImportStore,

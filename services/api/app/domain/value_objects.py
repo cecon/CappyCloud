@@ -237,6 +237,8 @@ def provider_allows_workspace(
     if workspace_id is None:
         return False
     return str(workspace_id) in {str(w) for w in workspace_ids}
+
+
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
