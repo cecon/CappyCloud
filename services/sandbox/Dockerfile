@@ -183,6 +183,8 @@ COPY services/sandbox/mcp_handler.js /mcp_handler.js
 COPY services/sandbox/confluence_auth.js /confluence_auth.js
 COPY services/sandbox/confluence_handler.js /confluence_handler.js
 COPY services/sandbox/repo_handlers.js /repo_handlers.js
+COPY services/sandbox/artifact_import_handler.js /artifact_import_handler.js
+COPY services/sandbox/artifact_import.py /artifact_import.py
 COPY services/sandbox/runtime_handler.js /runtime_handler.js
 COPY services/sandbox/claude_runtime_handler.js /claude_runtime_handler.js
 COPY services/sandbox/claude_runtime_setup.js /claude_runtime_setup.js

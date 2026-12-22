@@ -12,6 +12,7 @@ import {
   type Sandbox,
   updateAdminWorkspace,
 } from '../api'
+import { WorkspaceArtifactsModal } from '../components/WorkspaceArtifactsModal'
 import { WorkspaceKnowledgeModal } from '../components/WorkspaceKnowledgeModal'
 import { WorkspaceTeamsDialog } from '../components/WorkspaceTeamsDialog'
 import { useWorkspaceEditScope } from '../hooks/useWorkspaceEditScope'
@@ -39,6 +40,7 @@ export function AdminWorkspacesPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [knowledgeOf, setKnowledgeOf] = useState<AdminWorkspace | null>(null)
   const [teamsOf, setTeamsOf] = useState<AdminWorkspace | null>(null)
+  const [artifactsOf, setArtifactsOf] = useState<AdminWorkspace | null>(null)
 
   const reload = useCallback(async () => {
     const token = getToken()
@@ -196,6 +198,7 @@ export function AdminWorkspacesPage() {
               onEdit={openEdit}
               onKnowledge={setKnowledgeOf}
               onTeams={setTeamsOf}
+              onArtifacts={setArtifactsOf}
               runAction={(id, action) => void runAction(id, action)}
               limited={limited}
               canEdit={(id) => editableIds === null || editableIds.has(id)}
@@ -205,6 +208,8 @@ export function AdminWorkspacesPage() {
       </Stack>
 
       <WorkspaceTeamsDialog workspace={teamsOf} onClose={() => setTeamsOf(null)} />
+
+      <WorkspaceArtifactsModal key={artifactsOf?.id ?? 'none'} workspace={artifactsOf} onClose={() => setArtifactsOf(null)} />
 
       <WorkspaceKnowledgeModal key={knowledgeOf?.id ?? 'none'} workspace={knowledgeOf} onClose={() => setKnowledgeOf(null)} />
 

@@ -289,6 +289,9 @@ from app.infrastructure.orm_models_agent import (  # noqa: F401, E402
 from app.infrastructure.orm_models_api_tokens import (  # noqa: F401, E402
     ApiReadToken as ApiReadTokenORM,
 )
+from app.infrastructure.orm_models_artifact_imports import (  # noqa: F401, E402
+    ArtifactImport,
+)
 from app.infrastructure.orm_models_artifacts import (  # noqa: F401, E402
     ConversationArtifactChunk,
 )

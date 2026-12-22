@@ -14,6 +14,7 @@ from app.adapters.primary.http.deps_auth import require_super_admin
 from app.domain.entities import User, UserRole
 from app.infrastructure.encryption import get_encryptor
 from app.infrastructure.orm_models import GitProvider, Repository, Sandbox, SandboxSyncQueue
+from app.infrastructure.repository_sync import enqueue_clone as _enqueue_clone
 from app.schemas import RepositoryCreate, RepositoryOut
 
 router = APIRouter(prefix="/repositories", tags=["repositories"])
@@ -74,37 +75,6 @@ async def _resolve_inline_pat(
     session.add(provider)
     await session.flush()
     return provider.id
-
-
-async def _enqueue_clone(
-    session: AsyncSession,
-    repo: Repository,
-    *,
-    priority: int = 5,
-) -> None:
-    """Enfileira clone_repo no sandbox_sync_queue.
-
-    Guarda só o ``provider_id``: o watchdog decifra o token na hora de chamar o
-    sandbox (ver ``app.infrastructure.git_credentials``).
-    """
-    if not repo.sandbox_id:
-        return
-    payload: dict = {
-        "slug": repo.slug,
-        "clone_url": repo.clone_url,
-        "default_branch": repo.default_branch,
-    }
-    if repo.provider_id:
-        payload["provider_id"] = str(repo.provider_id)
-    session.add(
-        SandboxSyncQueue(
-            id=uuid.uuid4(),
-            sandbox_id=repo.sandbox_id,
-            operation="clone_repo",
-            payload=payload,
-            priority=priority,
-        )
-    )
 
 
 @router.get("", response_model=list[RepositoryOut])
